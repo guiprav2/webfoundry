@@ -600,9 +600,12 @@ export default class Files {
         let blob;
         let filename;
         if (target === 'android-arm64') {
+          if (!state.settings.popt.secrets?.apkKey) onProgress({ phase: 'key' });
+          let signingKey = await post('settings.apkKey');
           blob = await exportAndroidApk(project, {
             name,
             onProgress,
+            signingKey,
             orientation: windowOpts.orientation,
             documentClassNames: windowOpts.documentClassNames,
             theme: windowOpts.theme ?? (windowOpts.systemTheme ? 'system' : 'none'),
@@ -641,6 +644,7 @@ function nativeExportProgressMsg(target, { phase, loaded, total, percent }) {
   let mb = n => (n / 1048576).toFixed(0);
   let runtime = target === 'android-arm64' ? 'Android' : 'Linux';
   switch (phase) {
+    case 'key': return 'Generating APK key...';
     case 'files': return 'Collecting project files...';
     case 'fonts': return 'Bundling fonts...';
     case 'compress': return 'Compressing project...';

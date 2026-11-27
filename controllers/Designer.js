@@ -73,6 +73,22 @@ function runSave(frame, project) {
     .catch(err => console.error('Designer save failed:', err));
 }
 
+// morphdom matches elements by their id attribute by default, and a page can repeat an id (e.g.
+// right after copying an element): morphdom then keeps stale copies in the target, and the IDE
+// saved those (issue duplicated-elements). Match by data-htmlsnap instead, and only where that ID is
+// unique in both trees (a cloned element can carry its original's); the rest match by position.
+function morphKeys(...roots) {
+  let repeated = new Set();
+  for (let root of roots) {
+    let seen = new Set();
+    for (let el of [root, ...root.querySelectorAll('[data-htmlsnap]')]) {
+      let k = el.getAttribute('data-htmlsnap');
+      if (k) seen.has(k) ? repeated.add(k) : seen.add(k);
+    }
+  }
+  return { getNodeKey: n => { let k = n.getAttribute?.('data-htmlsnap'); return k && !repeated.has(k) ? k : null } };
+}
+
 export default class Designer {
   state = {
     toolbar: 'manipulation',
@@ -272,10 +288,10 @@ export default class Designer {
             if (frame.newPage) frame.map = new BiMap();
             frame.newPage = false;
           } else {
-            morphdom(frame.doc.head, doc.head);
+            morphdom(frame.doc.head, doc.head, morphKeys(frame.doc.head, doc.head));
             // A decorated site's body can have any number of root elements.
-            if (frame.decoration) morphdom(frame.doc.body, doc.body);
-            else morphdom(frame.doc.body.firstElementChild, doc.body.firstElementChild);
+            if (frame.decoration) morphdom(frame.doc.body, doc.body, morphKeys(frame.doc.body, doc.body));
+            else morphdom(frame.doc.body.firstElementChild, doc.body.firstElementChild, morphKeys(frame.doc.body.firstElementChild, doc.body.firstElementChild));
           }
           htmlsnap(frame.doc.documentElement, { idtrack: true, map: frame.map });
           if (frame.decoration && !frame.ready) { frame.ready = true; frame.resolve() }

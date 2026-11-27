@@ -3,7 +3,7 @@
 Export a Webfoundry project as a self-contained **native bundle**:
 
 - **linux-x64**: AppImage with a project tar.gz overlay (`NASTYOV1` trailer).
-- **android-arm64**: debug-signed APK via JSZip inject into a hosted runtime APK + resign.
+- **android-arm64**: APK via JSZip inject into a hosted runtime APK + resign with the project's key (`apk-signing-key.js`, stored in `state.settings.popt.secrets.apkKey`).
 
 ## Layout
 

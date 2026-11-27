@@ -3814,7 +3814,31 @@
                   wf-if="state.projects.current"
                   value=""
                 >
-                  <div>Export native app</div>
+                  <div>Export native app</div></button
+                ><button
+                  class="w-full text-left px-3 py-2 flex justify-between items-center rounded hover:bg-black/50 outline-none"
+                  wf-disabled="loadman.busy()"
+                  wf-onclick="event.preventDefault(), post('settings.exportApkKey')"
+                  wf-if="state.projects.current &amp;&amp; state.collab.uid === 'master'"
+                  value=""
+                >
+                  <div>Export APK Key</div></button
+                ><button
+                  class="w-full text-left px-3 py-2 flex justify-between items-center rounded hover:bg-black/50 outline-none"
+                  wf-disabled="loadman.busy()"
+                  wf-onclick="event.preventDefault(), post('settings.importApkKey')"
+                  wf-if="state.projects.current &amp;&amp; state.collab.uid === 'master'"
+                  value=""
+                >
+                  <div>Import APK Key</div></button
+                ><button
+                  class="w-full text-left px-3 py-2 flex justify-between items-center rounded hover:bg-black/50 outline-none"
+                  wf-disabled="loadman.busy()"
+                  wf-onclick="event.preventDefault(), post('settings.regenerateApkKey')"
+                  wf-if="state.projects.current &amp;&amp; state.collab.uid === 'master'"
+                  value=""
+                >
+                  <div>Regenerate APK Key</div>
                 </button>
 
                 <button

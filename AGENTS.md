@@ -266,7 +266,7 @@ Webfoundry also ships Windows Fluent 2 (from the Kendo UI Fluent theme) as `win-
 
 * Settings → **Export native app** builds a native bundle for the open project.
 * Targets: **linux-x64** and **android-arm64** (win-x64 later). Android is always listed; export fails clearly if the runtime APK is missing.
-* Linux: AppImage with project overlay. Android: debug-signed APK (sideload / `adb install`); re-sign with a release keystore for store builds; Play often wants AAB later.
+* Linux: AppImage with project overlay. Android: APK signed with the project's own key, generated in the browser on the first Android export and kept there, never in project files (Settings → **Export APK Key** / **Import APK Key** / **Regenerate APK Key**). Phones only accept an update signed with the same key, so tell the user to keep a backup; Play often wants AAB later.
 * Optional project `icons/` for branding; otherwise Webfoundry `favicon.ico` is used.
 * **Theme** pills (one at a time, click again to clear), per target: **Use Adwaita** (`lin:adw-*`), **Use Kendo UI** (`win:win-*`), **Use Beer** (`android:and-*`) force that platform's variant on any build — e.g. Kendo UI on a Linux build; **Use system theme** follows the device OS; none renders like the web preview (`native:` / `desktop:` / `mobile:` only).
 * Android dialog shows **orientation** (`auto` | `portrait` | `landscape`) and hides desktop window chrome options.

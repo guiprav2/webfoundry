@@ -35,6 +35,22 @@ class RetainingBiMap extends BiMap {
   }
 }
 
+// morphdom matches elements by their id attribute by default, and a page can repeat an id (e.g.
+// right after copying an element): morphdom then keeps stale copies in the target, and the IDE
+// saved those (issue duplicated-elements). Match by data-htmlsnap instead, and only where that ID is
+// unique in both trees (a cloned element can carry its original's); the rest match by position.
+function morphKeys(...roots) {
+  let repeated = new Set();
+  for (let root of roots) {
+    let seen = new Set();
+    for (let el of [root, ...root.querySelectorAll('[data-htmlsnap]')]) {
+      let k = el.getAttribute('data-htmlsnap');
+      if (k) seen.has(k) ? repeated.add(k) : seen.add(k);
+    }
+  }
+  return { getNodeKey: n => { let k = n.getAttribute?.('data-htmlsnap'); return k && !repeated.has(k) ? k : null } };
+}
+
 // Undo history: each designer edit is recorded as the DOM mutations it made, then undone or
 // redone by replaying them backward or forward. Cursor overlays and style/script churn
 // (Tailwind's runtime rewrites <style> on every class change) aren't part of the page.
@@ -75,6 +91,7 @@ function historyRecorder() {
       let ops = [];
       for (let r of records) {
         if (ignoredTarget(r.target)) continue;
+        if (r.type === 'attributes' && r.attributeName === 'data-htmlsnap') continue; // Bookkeeping, not page content.
         if (r.type === 'attributes') ops.push({ t: 'attr', node: r.target, name: r.attributeName, ns: r.attributeNamespace, old: r.oldValue });
         else if (r.type === 'characterData') ops.push({ t: 'text', node: r.target, old: r.oldValue });
         else {
@@ -307,8 +324,8 @@ addEventListener('message', async ev => {
 addEventListener('message', async ev => {
   if (ev.data.type !== 'update' || ev.origin !== wforigin) return;
   let doc = new DOMParser().parseFromString(ev.data.html, 'text/html')
-  morphdom(document.head, doc.head);
-  morphdom(document.body.firstElementChild, doc.body.firstElementChild);
+  morphdom(document.head, doc.head, morphKeys(document.head, doc.head));
+  morphdom(document.body.firstElementChild, doc.body.firstElementChild, morphKeys(document.body.firstElementChild, doc.body.firstElementChild));
 });
 addEventListener('message', async ev => {
   if (ev.data.type !== 'eval' || ev.origin !== wforigin) return;
@@ -388,6 +405,16 @@ async function trackCursors() {
 }
 await trackCursors();
 let snap = () => {
+  // htmlsnap reuses a live element's data-htmlsnap attribute as its ID, so a clone that carries its
+  // original's would share it. The element the map has for that ID keeps it (else the first one);
+  // the others lose the attribute and htmlsnap gives them their own.
+  let seen = new Set();
+  for (let el of document.querySelectorAll('[data-htmlsnap]')) {
+    let k = el.getAttribute('data-htmlsnap');
+    let owner = state.map.get(k);
+    if (seen.has(k) || (owner && owner !== el && owner.isConnected)) el.removeAttribute('data-htmlsnap');
+    else seen.add(k);
+  }
   let [snap, map] = htmlsnap(document.documentElement, { idtrack: true, map: state.map });
   state.map = map;
   let doc = new DOMParser().parseFromString(snap, 'text/html');

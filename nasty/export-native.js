@@ -1,6 +1,6 @@
 /**
  * Browser-side: build Nasty native bundles for the current project
- * (linux-x64 AppImage overlay, android-arm64 APK inject + debug resign).
+ * (linux-x64 AppImage overlay, android-arm64 APK inject + resign).
  */
 import JSZip from 'https://cdn.jsdelivr.net/npm/jszip@3.10.2/+esm';
 import { ApkSigner, SigningKey } from 'https://cdn.jsdelivr.net/npm/apk_sign_ts@1.0.1/browser/+esm';
@@ -260,7 +260,8 @@ export async function exportLinuxAppImage(project, opts = {}) {
 
 /**
  * Inject project overlay into the hosted android-arm64 runtime APK and resign
- * with the shipped debug key (sideload / adb install; not Play Store).
+ * with opts.signingKey ({ keyPem, certPem }; Files.exportNative passes the project's), or else
+ * the shared debug key in nasty/signing, which anyone can download: only for local testing.
  * @param {string} project
  * @param {object} [opts] window options, plus optional onProgress({ phase, loaded?, total?, percent? })
  *   with phases files, fonts, download, build, pack (percent), sign.

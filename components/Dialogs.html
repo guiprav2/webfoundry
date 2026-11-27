@@ -8,12 +8,20 @@
       content="width=device-width, initial-scale=1, maximum-scale=1"
     />
     <script>
+      // rootPrefix is the project's base URL, so the runtime loads from pages at any depth.
       window.rootPrefix = /^\/(files|preview)\//.test(location.pathname)
         ? location.pathname.split('/').slice(0, 4).join('/')
         : '/';
+      for (let [src, module] of [
+        ['webfoundry/ifdesigner.js', true],
+        ['webfoundry/head.js', false],
+      ]) {
+        let s = document.createElement('script');
+        s.src = rootPrefix.replace(/\/$/, '') + '/' + src;
+        module ? (s.type = 'module') : (s.async = false);
+        document.head.append(s);
+      }
     </script>
-    <script type="module" src="../webfoundry/ifdesigner.js"></script>
-    <script src="../webfoundry/head.js"></script>
   </head>
   <body
     class="flex flex-col [&amp;&gt;div:first-child]:flex-1 min-h-screen"
@@ -84,6 +92,41 @@
           </div>
         </div>
 
+        <div class="p-8 flex flex-col items-center gap-6">
+          <div class="text-3xl">ApkKeyDialog</div>
+          <div
+            id="ApkKeyDialog"
+            class="outline-none rounded-lg shadow-xl text-neutral-100 w-80 max-w-[90vw] p-3 pt-2 bg-[#091017e0] backdrop-blur-md"
+          >
+            <form method="dialog">
+              <div>{{this.props.title}}</div>
+              <div class="mt-2 text-sm text-amber-300">
+                <span class="nf nf-fa-warning"></span> {{this.props.message}}
+              </div>
+              <button
+                class="w-full mt-3 outline-none rounded px-3 py-1 bg-[#121d2b] hover:bg-[#1a2a40] transition-colors"
+                wf-onclick="this.backup(event)"
+                value=""
+              >
+                <span class="nf nf-fa-download"></span> {{this.backedUp ? "Current key downloaded" : "Download current key"}}
+              </button>
+              <div class="flex gap-1.5 mt-1.5">
+                <button
+                  value="no"
+                  class="flex-1 outline-none rounded px-3 py-1 bg-[#121d2b] hover:bg-[#1a2a40] transition-colors"
+                >
+                  Cancel
+                </button>
+                <button
+                  value="yes"
+                  class="flex-1 outline-none rounded px-3 py-1 bg-[#b23a00] hover:bg-[#d94700] transition-colors"
+                >
+                  {{this.props.confirm}}
+                </button>
+              </div>
+            </form>
+          </div>
+        </div>
         <div class="p-8 flex flex-col items-center gap-6">
           <div class="text-3xl">CreateProjectDialog</div>
           <div
@@ -612,108 +655,10 @@
               </div>
             </form>
           </div>
-          <div
-            id="OpenAIKeyDialog"
-            class="outline-none rounded-lg shadow-xl w-96 text-neutral-100 p-3 pt-2 bg-[#091017e0] backdrop-blur-md"
-          >
-            <form
-              method="dialog"
-              wf-onkeydown="this.onKeyDown(event)"
-              wf-onsubmit="this.onSubmit(event)"
-              class="flex flex-col gap-2.5"
-            >
-              <div class="">OpenAI API Key</div>
-              <div class="text-sm text-neutral-300">
-                Paste a secret key from platform.openai.com. It is stored
-                locally and never sent to Webfoundry servers.
-              </div>
-              <input
-                type="password"
-                placeholder="sk-shhh..."
-                class="w-full rounded px-3 py-2 bg-[#2b2d3130] outline-none"
-                value=""
-                wf-value="this.value"
-                wf-onattach="_1.focus()"
-              />
-              <div class="flex flex-wrap gap-2 justify-end items-center">
-                <button
-                  value=""
-                  class="rounded px-3 py-2 bg-transparent text-sm text-red-300 hover:text-red-200"
-                  wf-onclick="this.onRemove(event)"
-                  wf-if="this.props.key"
-                  type="button"
-                >
-                  Remove key</button
-                ><button
-                  class="rounded px-4 py-2 bg-[#121d2b] hover:bg-[#1a2a40] outline-none text-sm"
-                  value="cancel"
-                >
-                  Cancel
-                </button>
-
-                <button
-                  value="ok"
-                  class="outline-none rounded bg-[#0071b2] hover:bg-[#008ad9] transition-colors disabled:opacity-50 disabled:hover:bg-[#0071b2] px-4 py-1"
-                  wf-disabled="!this.valid"
-                >
-                  Save
-                </button>
-              </div>
-            </form>
-          </div>
         </div>
         <div class="p-8 flex flex-col items-center gap-6">
           <div class="text-3xl">OpenAIKeyDialog</div>
 
-          <div
-            id="OpenAIKeyDialog"
-            class="outline-none rounded-lg shadow-xl w-96 text-neutral-100 p-3 pt-2 bg-[#091017e0] backdrop-blur-md"
-          >
-            <form
-              method="dialog"
-              wf-onkeydown="this.onKeyDown(event)"
-              wf-onsubmit="this.onSubmit(event)"
-              class="flex flex-col gap-2.5"
-            >
-              <div class="">OpenAI API Key</div>
-              <div class="text-sm text-neutral-300">
-                Paste a secret key from platform.openai.com. It is stored
-                locally and never sent to Webfoundry servers.
-              </div>
-              <input
-                type="password"
-                placeholder="sk-shhh..."
-                class="w-full rounded px-3 py-2 bg-[#2b2d3130] outline-none"
-                value=""
-                wf-value="this.value"
-                wf-onattach="_1.focus()"
-              />
-              <div class="flex flex-wrap gap-2 justify-end items-center">
-                <button
-                  value=""
-                  class="rounded px-3 py-2 bg-transparent text-sm text-red-300 hover:text-red-200"
-                  wf-onclick="this.onRemove(event)"
-                  wf-if="this.props.key"
-                  type="button"
-                >
-                  Remove key</button
-                ><button
-                  class="rounded px-4 py-2 bg-[#121d2b] hover:bg-[#1a2a40] outline-none text-sm"
-                  value="cancel"
-                >
-                  Cancel
-                </button>
-
-                <button
-                  value="ok"
-                  class="outline-none rounded bg-[#0071b2] hover:bg-[#008ad9] transition-colors disabled:opacity-50 disabled:hover:bg-[#0071b2] px-4 py-1"
-                  wf-disabled="!this.valid"
-                >
-                  Save
-                </button>
-              </div>
-            </form>
-          </div>
           <div
             id="OpenAIKeyDialog"
             class="outline-none rounded-lg shadow-xl w-96 text-neutral-100 p-3 pt-2 bg-[#091017e0] backdrop-blur-md"
@@ -785,55 +730,6 @@
               <input
                 type="password"
                 placeholder="xai-shhh..."
-                class="w-full rounded px-3 py-2 bg-[#2b2d3130] outline-none"
-                value=""
-                wf-value="this.value"
-                wf-onattach="_1.focus()"
-              />
-              <div class="flex flex-wrap gap-2 justify-end items-center">
-                <button
-                  value=""
-                  class="rounded px-3 py-2 bg-transparent text-sm text-red-300 hover:text-red-200"
-                  wf-onclick="this.onRemove(event)"
-                  wf-if="this.props.key"
-                  type="button"
-                >
-                  Remove key</button
-                ><button
-                  class="rounded px-4 py-2 bg-[#121d2b] hover:bg-[#1a2a40] outline-none text-sm"
-                  value="cancel"
-                >
-                  Cancel
-                </button>
-
-                <button
-                  value="ok"
-                  class="outline-none rounded bg-[#0071b2] hover:bg-[#008ad9] transition-colors disabled:opacity-50 disabled:hover:bg-[#0071b2] px-4 py-1"
-                  wf-disabled="!this.valid"
-                >
-                  Save
-                </button>
-              </div>
-            </form>
-          </div>
-          <div
-            id="OpenAIKeyDialog"
-            class="outline-none rounded-lg shadow-xl w-96 text-neutral-100 p-3 pt-2 bg-[#091017e0] backdrop-blur-md"
-          >
-            <form
-              method="dialog"
-              wf-onkeydown="this.onKeyDown(event)"
-              wf-onsubmit="this.onSubmit(event)"
-              class="flex flex-col gap-2.5"
-            >
-              <div class="">OpenAI API Key</div>
-              <div class="text-sm text-neutral-300">
-                Paste a secret key from platform.openai.com. It is stored
-                locally and never sent to Webfoundry servers.
-              </div>
-              <input
-                type="password"
-                placeholder="sk-shhh..."
                 class="w-full rounded px-3 py-2 bg-[#2b2d3130] outline-none"
                 value=""
                 wf-value="this.value"
@@ -986,55 +882,6 @@
                   wf-disabled="!this.valid"
                 >
                   Deploy
-                </button>
-              </div>
-            </form>
-          </div>
-          <div
-            id="OpenAIKeyDialog"
-            class="outline-none rounded-lg shadow-xl w-96 text-neutral-100 p-3 pt-2 bg-[#091017e0] backdrop-blur-md"
-          >
-            <form
-              method="dialog"
-              wf-onkeydown="this.onKeyDown(event)"
-              wf-onsubmit="this.onSubmit(event)"
-              class="flex flex-col gap-2.5"
-            >
-              <div class="">OpenAI API Key</div>
-              <div class="text-sm text-neutral-300">
-                Paste a secret key from platform.openai.com. It is stored
-                locally and never sent to Webfoundry servers.
-              </div>
-              <input
-                type="password"
-                placeholder="sk-shhh..."
-                class="w-full rounded px-3 py-2 bg-[#2b2d3130] outline-none"
-                value=""
-                wf-value="this.value"
-                wf-onattach="_1.focus()"
-              />
-              <div class="flex flex-wrap gap-2 justify-end items-center">
-                <button
-                  value=""
-                  class="rounded px-3 py-2 bg-transparent text-sm text-red-300 hover:text-red-200"
-                  wf-onclick="this.onRemove(event)"
-                  wf-if="this.props.key"
-                  type="button"
-                >
-                  Remove key</button
-                ><button
-                  class="rounded px-4 py-2 bg-[#121d2b] hover:bg-[#1a2a40] outline-none text-sm"
-                  value="cancel"
-                >
-                  Cancel
-                </button>
-
-                <button
-                  value="ok"
-                  class="outline-none rounded bg-[#0071b2] hover:bg-[#008ad9] transition-colors disabled:opacity-50 disabled:hover:bg-[#0071b2] px-4 py-1"
-                  wf-disabled="!this.valid"
-                >
-                  Save
                 </button>
               </div>
             </form>

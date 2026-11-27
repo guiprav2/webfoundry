@@ -3,6 +3,19 @@ import rfiles from '../repos/rfiles.js';
 import rprojects from '../repos/rprojects.js';
 import { getOpenAIKey, promptForOpenAIKey } from '../other/openai.js';
 import { getXAIKey, promptForXAIKey } from '../other/xai.js';
+import { apkSigningKeyFile, generateApkSigningKey, parseApkSigningKey } from '../nasty/apk-signing-key.js';
+import { downloadBlob } from '../nasty/export-native.js';
+
+// popt is wf.uiconfig.json plus two parts kept in the browser, which rprojects.config never writes
+// back to the file: storage (localStorage) and secrets (IndexedDB, e.g. the APK signing key).
+async function loadProjectOptions(project) {
+  let popt = await rprojects.config(project);
+  popt.storage = rprojects.storage(project);
+  popt.secrets = await rprojects.secrets(project);
+  return popt;
+}
+
+let apkKeyWarning = `Phones that already have this app installed won't accept an update signed with a different key: they'd have to uninstall it first, which deletes the app's data. Only replace the key if it was lost or leaked, and download a backup of the current one first.`;
 
 export default class Settings {
   state = { hasOpenAIKey: false, hasXAIKey: false };
@@ -39,8 +52,7 @@ export default class Settings {
       bus.on('projects:select:ready', async () => {
         let project = state.projects.current;
         if (!project) { this.state.popt = {}; return }
-        this.state.popt = await rprojects.config(project);
-        this.state.popt.storage = localStorage.getItem(`webfoundry:projects:storage:${project.split(':')[1]}`);
+        this.state.popt = await loadProjectOptions(project);
         await post('settings.fetchProjectTitle');
       });
       ['add', 'change'].forEach(x => bus.on(`files:${x}`, async ({ path }) => {
@@ -53,16 +65,14 @@ export default class Settings {
         let name = project.split(':')[0];
         if (path !== `${name}/wf.uiconfig.json`) return;
         bus.emit('settings:projects:reload:start', { project });
-        this.state.popt = await rprojects.config(project);
-        this.state.popt.storage = localStorage.getItem(`webfoundry:projects:storage:${project.split(':')[1]}`);
+        this.state.popt = await loadProjectOptions(project);
         d.update();
         bus.emit('settings:projects:reload:ready', { project, opt: this.state.popt });
       }));
       ['push', 'pull'].forEach(x => bus.on(`broadcast:files:${x}`, async ({ project }) => {
         if (state.projects.current !== project) return;
         bus.emit('settings:projects:reload:start', { project });
-        this.state.popt = await rprojects.config(project);
-        this.state.popt.storage = localStorage.getItem(`webfoundry:projects:storage:${project.split(':')[1]}`);
+        this.state.popt = await loadProjectOptions(project);
         d.update();
         bus.emit('settings:projects:reload:ready', { project, opt: this.state.popt });
       }));
@@ -152,10 +162,83 @@ export default class Settings {
         await bus.emitAsync('settings:projects:option:start', { k, v, preventDefault: () => prevented = true });
         if (prevented) return bus.emit('settings:projects:option:abort', { k, v });
       }
+      if (k === 'secrets') throw new Error('Use settings.projectSecret for secrets.');
       this.state.popt[k] = v;
       if (k === 'storage') localStorage.setItem(`webfoundry:projects:storage:${project.split(':')[1]}`, v);
-      else await rprojects.config(project, { ...this.state.popt, storage: undefined });
+      else await rprojects.config(project, this.state.popt);
       bus.emit('settings:projects:option:ready', { k, v });
+    },
+
+    // Sets (or, with v undefined, removes) one of the open project's secrets. Host only.
+    projectSecret: async (k, v) => {
+      if (state.collab.uid !== 'master') throw new Error('Only the host can change project secrets.');
+      let project = state.projects.current;
+      let secrets = { ...(await rprojects.secrets(project)) };
+      if (v === undefined) delete secrets[k];
+      else secrets[k] = v;
+      await rprojects.secrets(project, secrets);
+      this.state.popt.secrets = secrets;
+    },
+
+    // The open project's APK signing key ({ keyPem, certPem }), generated the first time it's
+    // needed. It never leaves this browser except through Export APK Key.
+    apkKey: async () => {
+      if (state.collab.uid !== 'master') throw new Error('Only the host can sign Android exports.');
+      let apkKey = this.state.popt.secrets?.apkKey;
+      if (apkKey) return apkKey;
+      apkKey = await generateApkSigningKey(state.projects.current.split(':')[0]);
+      await post('settings.projectSecret', 'apkKey', apkKey);
+      return apkKey;
+    },
+
+    exportApkKey: async () => {
+      let generating = !this.state.popt.secrets?.apkKey;
+      if (generating) showModal('LoadingDialog', { msg: 'Generating APK key...' });
+      try {
+        downloadBlob(new Blob([apkSigningKeyFile(await post('settings.apkKey'))], { type: 'application/x-pem-file' }), `${state.projects.current.split(':')[0]}-apk-key.pem`);
+      } finally {
+        if (generating) document.querySelector('dialog')?.remove?.();
+      }
+    },
+
+    // Asks before replacing an existing key, offering a backup download. Returns whether to go on.
+    confirmApkKeyReplace: async (title, confirm) => {
+      if (!this.state.popt.secrets?.apkKey) return true;
+      let [btn] = await showModal('ApkKeyDialog', { title, message: apkKeyWarning, confirm });
+      return btn === 'yes';
+    },
+
+    regenerateApkKey: async () => {
+      if (!(await post('settings.confirmApkKeyReplace', 'Regenerate APK key?', 'Regenerate'))) return;
+      showModal('LoadingDialog', { msg: 'Generating APK key...' });
+      try {
+        await post('settings.projectSecret', 'apkKey', await generateApkSigningKey(state.projects.current.split(':')[0]));
+      } finally {
+        document.querySelector('dialog')?.remove?.();
+      }
+      await showModal('InfoDialog', { title: 'New APK key generated. Android exports are now signed with it.' });
+    },
+
+    importApkKey: async () => {
+      let input = d.html`<input class="hidden" type="file" accept=".pem,.key,.crt,.txt">`;
+      let file = await new Promise(resolve => {
+        input.onchange = () => resolve(input.files[0]);
+        input.oncancel = () => resolve(null);
+        document.body.append(input);
+        input.click();
+      });
+      input.remove();
+      if (!file) return;
+      let apkKey;
+      try {
+        apkKey = await parseApkSigningKey(await file.text());
+      } catch (err) {
+        return await showModal('InfoDialog', { title: `Can't import ${file.name}: ${err.message}` });
+      }
+      if (apkKey.certPem === this.state.popt.secrets?.apkKey?.certPem) return await showModal('InfoDialog', { title: `That's already this project's APK key.` });
+      if (!(await post('settings.confirmApkKeyReplace', 'Import APK key?', 'Import'))) return;
+      await post('settings.projectSecret', 'apkKey', apkKey);
+      await showModal('InfoDialog', { title: `APK key imported. Android exports are now signed with it.` });
     },
   };
 };

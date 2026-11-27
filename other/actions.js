@@ -2231,10 +2231,7 @@ let actions = window.actions = {
       let replaced = cursors.map(id => frame.map.get(id)).filter(Boolean);
       let parents = replaced.map(x => x.parentElement);
       let order = replaced.map((el, n) => ({ el, p: parents[n], n }));
-      order.sort((a, b) => {
-        if (a.p === b.p) return a.i - b.i;
-        return a.p.compareDocumentPosition(b.p) & Node.DOCUMENT_POSITION_FOLLOWING ? -1 : 1;
-      });
+      order.sort((a, b) => a.el.compareDocumentPosition(b.el) & Node.DOCUMENT_POSITION_FOLLOWING ? -1 : 1);
       if (html == null) {
         let combined = order.map(o => {
           let clone = o.el.cloneNode(true);

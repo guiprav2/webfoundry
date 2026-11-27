@@ -5,7 +5,7 @@ import htmlsnap from 'https://cdn.jsdelivr.net/npm/@camilaprav/htmlsnap@0.0.16/+
 import morphdom from 'https://cdn.jsdelivr.net/npm/morphdom@2.7.8/+esm';
 import prettier from '../other/prettier.js';
 import rfiles from '../repos/rfiles.js';
-import { arrayify, debounce, framePost, isDecorationPath, isolationLabel } from '../other/util.js';
+import { arrayify, debounce, framePost, ifeval, isDecorationPath, isolationLabel } from '../other/util.js';
 import { defaultHead } from '../other/templates.js';
 import { userAction } from '../other/shadowEditors.js';
 
@@ -527,14 +527,44 @@ export default class Designer {
       });
     },
 
+    // An entry is a function: entry(false) undoes it, entry(true) redoes it. Page edits are
+    // recorded as the DOM mutations op(true) makes (see historyRecorder in ifdesigner.js) and
+    // replayed from that, so undo restores exactly what was there. Edits run one at a time,
+    // so a recording never picks up another cursor's edit.
     pushHistory: async (cur, op) => {
       let frame = this.state.target;
-      frame.history[cur] ??= [];
-      frame.ihistory[cur] ??= 0;
-      if (frame.history[cur].length > frame.ihistory[cur]) frame.history[cur].splice(frame.ihistory[cur], frame.history[cur].length);
-      await op(true);
-      frame.history[cur].push(op);
-      ++frame.ihistory[cur];
+      let push = entry => {
+        frame.history[cur] ??= [];
+        frame.ihistory[cur] ??= 0;
+        let dropped = frame.history[cur].splice(frame.ihistory[cur]).map(x => x.rec).filter(Boolean);
+        dropped.length && ifeval(({ args }) => { state.history?.drop?.(args.dropped) }, { dropped }).catch(() => {});
+        frame.history[cur].push(entry);
+        ++frame.ihistory[cur];
+      };
+      // Decoration hooks are a model rather than page DOM: their ops undo themselves.
+      if (frame.decoration) { await op(true); return push(op) }
+      let prev = this.historyLock;
+      let release;
+      this.historyLock = new Promise(resolve => release = resolve);
+      await prev;
+      try {
+        let before = [...(frame.cursors[cur] || [])];
+        let recording = await ifeval(() => { if (!state.history) return false; state.history.start(); return true });
+        if (!recording) { await op(true); return push(op) }
+        let rec = null;
+        try { await op(true) }
+        finally { rec = await ifeval(() => { return state.history.stop() }) }
+        if (!rec) return;
+        let after = [...(frame.cursors[cur] || [])];
+        let entry = async apply => {
+          let ok = await ifeval(({ args }) => { return state.history[args.apply ? 'redo' : 'undo'](args.rec) }, { rec, apply });
+          if (ok) await actions.changeSelection.handler({ cur, s: apply ? after : before });
+        };
+        entry.rec = rec;
+        push(entry);
+      } finally {
+        release();
+      }
     },
 
     // Debounced per frame (a shared debounce let any other open, constantly-mutating

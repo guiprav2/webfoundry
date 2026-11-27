@@ -8,7 +8,131 @@ import morphdom from 'https://cdn.jsdelivr.net/npm/morphdom@2.7.8/+esm';
 // and traffic goes through the extension instead of parent.postMessage.
 let decoratingFor = document.documentElement.getAttribute('data-wf-decorating');
 let decorating = decoratingFor != null;
-let state = { map: new BiMap(), cursors: {}, overlays: {} };
+// htmlsnap drops elements that left the document from the map. Undo puts them back by ID, so
+// remember them: a re-attached element gets its old ID again, and get() still finds it meanwhile.
+class RetainingBiMap extends BiMap {
+  limbo = new Map();
+  limboKeys = new Map();
+  forget(key) {
+    this.limboKeys.delete(this.limbo.get(key));
+    this.limbo.delete(key);
+  }
+  set(key, value) {
+    this.forget(key);
+    this.forget(this.limboKeys.get(value));
+    super.set(key, value);
+  }
+  get(key) { return super.get(key) ?? this.limbo.get(key) }
+  getKey(value) { return super.getKey(value) ?? this.limboKeys.get(value) }
+  delete(key) {
+    let value = super.get(key);
+    super.delete(key);
+    if (!value) return;
+    this.forget(key);
+    this.limbo.set(key, value);
+    this.limboKeys.set(value, key);
+    if (this.limbo.size > 5000) this.forget(this.limbo.keys().next().value);
+  }
+}
+
+// Undo history: each designer edit is recorded as the DOM mutations it made, then undone or
+// redone by replaying them backward or forward. Cursor overlays and style/script churn
+// (Tailwind's runtime rewrites <style> on every class change) aren't part of the page.
+function historyRecorder() {
+  let recs = new Map();
+  let observer = null;
+  let pending = [];
+  let nextId = 0;
+  let ignored = n => n.nodeType === 1 && (/^(STYLE|SCRIPT|LINK)$/.test(n.tagName) || n.classList.contains('wf-cursor'));
+  let ignoredTarget = n => {
+    for (let x = n; x; x = x.parentNode) if (ignored(x)) return true;
+    return false;
+  };
+  let insert = (parent, nodes, prev, next) => {
+    let ref = next?.parentNode === parent ? next : !prev ? parent.firstChild : prev.parentNode === parent ? prev.nextSibling : null;
+    for (let n of nodes) parent.insertBefore(n, ref);
+  };
+  let setAttr = (node, name, ns, value) => {
+    if (value == null) node.removeAttributeNS(ns, name);
+    else node.setAttributeNS(ns, name, value);
+  };
+  return {
+    start() {
+      observer?.disconnect();
+      pending = [];
+      // Records are handed to the callback at the next microtask, so keep them: stop() arrives
+      // in a later message and takeRecords() alone would only see what's still queued.
+      observer = new MutationObserver(rs => pending.push(...rs));
+      observer.observe(document, { subtree: true, childList: true, attributes: true, attributeOldValue: true, characterData: true, characterDataOldValue: true });
+    },
+    // Returns the recording's id, or null when the edit changed nothing.
+    stop() {
+      if (!observer) return null;
+      let records = [...pending, ...observer.takeRecords()];
+      pending = [];
+      observer.disconnect();
+      observer = null;
+      let ops = [];
+      for (let r of records) {
+        if (ignoredTarget(r.target)) continue;
+        if (r.type === 'attributes') ops.push({ t: 'attr', node: r.target, name: r.attributeName, ns: r.attributeNamespace, old: r.oldValue });
+        else if (r.type === 'characterData') ops.push({ t: 'text', node: r.target, old: r.oldValue });
+        else {
+          let added = [...r.addedNodes].filter(n => !ignored(n));
+          let removed = [...r.removedNodes].filter(n => !ignored(n));
+          if (added.length || removed.length) ops.push({ t: 'list', parent: r.target, added, removed, prev: r.previousSibling, next: r.nextSibling });
+        }
+      }
+      // A record only has the old value; the new one is whatever came after it.
+      let attrs = new Map(), texts = new Map();
+      for (let op of [...ops].reverse()) {
+        if (op.t === 'attr') {
+          let byNode = attrs.get(op.node) || attrs.set(op.node, new Map()).get(op.node);
+          let k = `${op.ns || ''} ${op.name}`;
+          op.new = byNode.has(k) ? byNode.get(k) : op.node.getAttributeNS(op.ns, op.name);
+          byNode.set(k, op.old);
+        } else if (op.t === 'text') {
+          op.new = texts.has(op.node) ? texts.get(op.node) : op.node.data;
+          texts.set(op.node, op.old);
+        }
+      }
+      ops = ops.filter(op => op.t === 'list' || op.old !== op.new);
+      if (!ops.length) return null;
+      let id = `rec${++nextId}`;
+      recs.set(id, ops);
+      return id;
+    },
+    undo(id) {
+      let ops = recs.get(id);
+      if (!ops) return false;
+      for (let op of [...ops].reverse()) {
+        if (op.t === 'attr') setAttr(op.node, op.name, op.ns, op.old);
+        else if (op.t === 'text') op.node.data = op.old;
+        else {
+          for (let n of op.added) n.parentNode === op.parent && n.remove();
+          insert(op.parent, op.removed, op.prev, op.next);
+        }
+      }
+      return true;
+    },
+    redo(id) {
+      let ops = recs.get(id);
+      if (!ops) return false;
+      for (let op of ops) {
+        if (op.t === 'attr') setAttr(op.node, op.name, op.ns, op.new);
+        else if (op.t === 'text') op.node.data = op.new;
+        else {
+          for (let n of op.removed) n.parentNode === op.parent && n.remove();
+          insert(op.parent, op.added, op.prev, op.next);
+        }
+      }
+      return true;
+    },
+    drop(ids) { for (let id of ids) recs.delete(id) },
+  };
+}
+
+let state = { map: new RetainingBiMap(), cursors: {}, overlays: {}, history: historyRecorder() };
 if (!decorating) window.state = state;
 // htmlsnap needs randomUUID, which plain-HTTP sites don't have.
 if (decorating && !crypto.randomUUID) {

@@ -1,7 +1,7 @@
 import rfiles from '../repos/rfiles.js';
 import rprojects from '../repos/rprojects.js';
 import { defaultHtml } from '../other/templates.js';
-import { DECORATION_FILE, esc, stripClarity } from '../other/util.js';
+import { DECORATION_FILE, NASTY_LOCK, esc, stripClarity } from '../other/util.js';
 
 // Every unknown path falls back to the app shell, whose router renders the page (see AGENTS.md: Testing a page).
 let PROJECT_REDIRECTS = '/*    /index.html    200\n';
@@ -132,6 +132,7 @@ export default class Projects {
           'webfoundry/material.tw.css',
           'webfoundry/fluent.tw.css',
           'webfoundry/adwaita-icons.css',
+          NASTY_LOCK, // Native export starts locked; Export native app offers to remove it.
         ].map(async x => {
           let text = await (await fetch(x)).text();
           if (x === 'index.html') text = stripClarity(text).replace('<title>Webfoundry</title>', `<title>${esc(name)}</title>`);

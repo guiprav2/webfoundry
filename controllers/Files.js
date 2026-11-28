@@ -8,7 +8,7 @@ import { rebasePageUrls } from '../other/page-move.js';
 import { checkWebfoundryFile } from '../other/page-check.js';
 import rprojects from '../repos/rprojects.js';
 import structuredFiles from '../other/structuredFiles.js';
-import { DECORATION_FILE, debounce, isDecorationPath, isolationLabel, joinPath, loadman, stripClarity } from '../other/util.js';
+import { DECORATION_FILE, NASTY_LOCK, debounce, isDecorationPath, isolationLabel, joinPath, loadman, stripClarity } from '../other/util.js';
 import { defaultCtrl, defaultHtml } from '../other/templates.js';
 import { lookup as mimeLookup } from 'https://cdn.jsdelivr.net/npm/mrmime@2.0.1/+esm';
 import { deriveProjectNameFromUrl, gitCorsProxy } from '../other/gitImport.js';
@@ -581,6 +581,18 @@ export default class Files {
     exportNative: async () => {
       let project = state.projects.current;
       if (!project) return;
+      // New projects start with nasty.lock: Nasty runs a subset of the web platform, so exporting is
+      // an explicit step, and removing the lock is where the user hears about it.
+      if (await rfiles.load(project, NASTY_LOCK)) {
+        let [choice] = await showModal('ChoiceDialog', {
+          title: 'Native export is in beta',
+          message: `Exported apps run on Nasty, Webfoundry's own renderer, not in a browser. It covers only part of the web platform so far: many browser APIs, CSS features and libraries don't work yet, and plenty of projects won't run as they are. The way to find out is to export and try. Removing ${NASTY_LOCK} turns native export on for this project.`,
+          choices: [{ value: 'no', label: 'Cancel' }, { value: 'unlock', label: 'Remove lock and export', tone: 'primary' }],
+        });
+        if (choice !== 'unlock') return;
+        await rfiles.rm(project, NASTY_LOCK);
+        await post('files.load');
+      }
       let btn, options;
       try {
         [btn, options] = await showModal('NativeExportDialog');

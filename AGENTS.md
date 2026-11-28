@@ -265,6 +265,7 @@ Webfoundry also ships Windows Fluent 2 (from the Kendo UI Fluent theme) as `win-
 ### Native export
 
 * Settings → **Export native app** builds a native bundle for the open project.
+* New projects start with a `webfoundry/nasty.lock` file, which keeps native export off. Native export is in beta: Nasty covers only part of the web platform, and many browser APIs, CSS features and libraries don't work yet, so the way to find out whether a project runs is to export it and try. Export native app offers to delete the lock after a warning. Don't delete it yourself unless the user asks for native export.
 * Targets: **linux-x64** and **android-arm64** (win-x64 later). Android is always listed; export fails clearly if the runtime APK is missing.
 * Linux: AppImage with project overlay. Android: APK signed with the project's own key, generated in the browser on the first Android export and kept there, never in project files (Settings → **Export APK Key** / **Import APK Key** / **Regenerate APK Key**). Phones only accept an update signed with the same key, so tell the user to keep a backup; Play often wants AAB later.
 * Optional project `icons/` for branding; otherwise Webfoundry `favicon.ico` is used.

@@ -6,6 +6,8 @@ export let resolve = x => (typeof x === 'function' ? x() : x);
 
 // Decoration projects (see controllers/Decoration.js) keep their hooks in this file.
 export let DECORATION_FILE = 'site.decoration.json';
+// New projects start with it; Export native app asks to delete it first, warning that Nasty isn't a full browser.
+export let NASTY_LOCK = 'webfoundry/nasty.lock';
 export let isDecorationPath = path => path === DECORATION_FILE;
 
 // Subdomain label of a project's isolated frame origin ('name:uuid' -> 'name-uuid').

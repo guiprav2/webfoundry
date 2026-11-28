@@ -44,7 +44,13 @@ class FilesRepository {
     let [name, uuid] = project.split(':');
     let storage = rprojects.storage(project);
     switch (storage) {
-      case 'local': return await lf.getItem(`webfoundry:projects:files:${uuid}:${path}`);
+      case 'local': {
+        // Blobs saved without a type (collab peer writes, older imports) would be served as "",
+        // which browsers refuse for module scripts. Type them from the path, as cfs does.
+        let blob = await lf.getItem(`webfoundry:projects:files:${uuid}:${path}`);
+        let type = blob && !blob.type && mimeLookup(path);
+        return type ? new Blob([blob], { type }) : blob;
+      }
       case 'cfs': return unb64(await post('companion.rpc', 'files:load', { path: `${name}/${path}` }), mimeLookup(path));
       default: throw new Error(`Unknown project storage: ${storage}`);
     }

@@ -951,12 +951,6 @@
                         ↖ Alice / styling
                       </div>
                     </div>
-                    <div
-                      class="absolute right-4 bottom-6 rounded-xl bg-[#161723] px-4 py-3 text-white/75 text-[10px] font-mono border border-white/10"
-                    >
-                      <span class="text-[#b5f29b]">✓</span> Agent B committed 3
-                      changes
-                    </div>
                   </div>
                 </div>
               </div>
@@ -1352,19 +1346,19 @@
               <p
                 class="text-[#77727d] max-w-[370px] leading-relaxed text-sm sm:text-base"
               >
-                From the self-hosting Webfoundry editor to native JavaScript
-                applications, here are real projects you can explore.
+                Webfoundry is built with Webfoundry. Below it, two native apps
+                that show what Nasty, the engine behind native export, can do.
               </p>
             </div>
-            <div class="grid gap-5 md:grid-cols-2 lg:grid-cols-3">
+            <div class="grid gap-5 md:grid-cols-2">
               <article
-                class="rounded-[24px] bg-white border border-[#16171d]/10 overflow-hidden group"
+                class="rounded-[24px] bg-white border border-[#16171d]/10 overflow-hidden group md:col-span-2 md:grid md:grid-cols-2"
               >
                 <div
-                  class="bg-[#ddd5ff] p-6 relative overflow-hidden h-[240px]"
+                  class="bg-[#ddd5ff] p-6 relative overflow-hidden h-[240px] md:h-auto md:min-h-[340px]"
                 >
                   <div
-                    class="absolute right-[-18px] top-8 w-[75%] h-[180px] bg-white rounded-xl shadow-xl border border-[#7054ed]/20 rotate-[7deg] p-4"
+                    class="absolute right-[-18px] top-8 w-[75%] h-[180px] bg-white rounded-xl shadow-xl border border-[#7054ed]/20 rotate-[7deg] p-4 md:top-1/2 md:-translate-y-1/2"
                   >
                     <div class="h-4 rounded bg-[#7054ed]/15 w-2/3"></div>
                     <div class="grid grid-cols-3 gap-2 mt-3">
@@ -1380,33 +1374,76 @@
                     >BUILT WITH WEBFOUNDRY</span
                   >
                 </div>
-                <div class="p-6">
+                <div class="p-6 md:p-10 md:flex md:flex-col md:justify-center">
                   <div
                     class="flex items-center gap-2 text-[10px] text-[#7054ed] font-mono mb-3"
                   >
                     01 / SELF-HOSTING
                   </div>
-                  <h3 class="text-2xl font-extrabold tracking-tight">
-                    Webfoundry itself
+                  <h3
+                    class="text-2xl font-extrabold tracking-tight md:text-4xl"
+                  >
+                    Webfoundry, built in Webfoundry
                   </h3>
                   <p
                     class="text-sm text-[#77717c] mt-3 leading-relaxed min-h-[65px]"
                   >
-                    The visual IDE itself is built with Webfoundry's own
-                    application architecture.
+                    Most site builders are made with something else. The editor
+                    you're using right now is a Webfoundry project: its pages,
+                    dialogs and controllers are edited in Webfoundry's own
+                    visual editor, with the same bindings, components and wf CLI
+                    you get. Every feature has to be good enough to build the
+                    tool itself.
                   </p>
-                  <button
-                    data-open-demo="self"
-                    type="button"
-                    class="mt-5 text-[#7054ed] text-xs font-bold group-hover:underline"
-                    value=""
-                    wf-onclick="post('landing.selectTemplate', 'self', true)"
+                  <div
+                    class="mt-5 flex flex-wrap gap-2 text-[11px] font-bold text-[#4b3a9a]"
                   >
-                    Open the live project ↗
-                  </button>
+                    <span class="px-3 py-1.5 rounded-full bg-[#ddd5ff]"
+                      >8 pages</span
+                    ><span class="px-3 py-1.5 rounded-full bg-[#ddd5ff]"
+                      >25 components</span
+                    ><span class="px-3 py-1.5 rounded-full bg-[#ddd5ff]"
+                      >17 controllers</span
+                    >
+                  </div>
+                  <div class="mt-5 flex flex-wrap items-center gap-5">
+                    <button
+                      data-open-demo="self"
+                      type="button"
+                      class="text-[#7054ed] text-xs font-bold group-hover:underline"
+                      value=""
+                      wf-onclick="post('landing.selectTemplate', 'self', true)"
+                    >
+                      Open the live project ↗</button
+                    ><a
+                      href="https://github.com/guiprav2/webfoundry"
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      class="inline-block text-[#7054ed] text-xs font-bold hover:underline"
+                      >Source ↗</a
+                    >
+                  </div>
                 </div>
               </article>
 
+              <div
+                class="md:col-span-2 mt-10 flex flex-col md:flex-row md:items-end justify-between gap-3"
+              >
+                <div>
+                  <div
+                    class="text-[11px] font-mono font-bold text-[#7054ed] tracking-widest uppercase"
+                  >
+                    Also from us
+                  </div>
+                  <h3 class="mt-2 text-3xl font-extrabold tracking-tight">
+                    The power of Nasty
+                  </h3>
+                </div>
+                <p class="text-[#77727d] max-w-[420px] text-sm leading-relaxed">
+                  Nasty is the engine behind Webfoundry's native export. These
+                  two apps are written for it directly, not in Webfoundry (yet).
+                </p>
+              </div>
               <article
                 class="rounded-[24px] bg-white border border-[#16171d]/10 overflow-hidden group"
               >
@@ -1458,6 +1495,12 @@
                     rel="noopener noreferrer"
                     class="mt-4 inline-block text-[#7054ed] text-xs font-bold group-hover:underline"
                     >More on Nasty ↗</a
+                  ><a
+                    href="https://github.com/guiprav2/nasty/tree/master/node/examples/vitrola"
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    class="mt-4 ml-4 inline-block text-[#7054ed] text-xs font-bold hover:underline"
+                    >Source ↗</a
                   >
                 </div>
               </article>
@@ -1506,6 +1549,12 @@
                     rel="noopener noreferrer"
                     class="mt-4 inline-block text-[#7054ed] text-xs font-bold group-hover:underline"
                     >More on Nasty ↗</a
+                  ><a
+                    href="https://github.com/guiprav2/nasty/tree/master/node/examples/treva"
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    class="mt-4 ml-4 inline-block text-[#7054ed] text-xs font-bold hover:underline"
+                    >Source ↗</a
                   >
                 </div>
               </article>
@@ -1658,11 +1707,16 @@
                   >
                 </summary>
                 <p class="text-[#716c76] mt-4 text-sm leading-relaxed">
-                  This site uses Microsoft Clarity for anonymous usage
-                  analytics. Your projects stay in your browser, or on your own
-                  disk when you use the Webfoundry Companion, unless you choose
-                  to share or publish them. API keys you enter stay in your
-                  browser and are sent only to the AI provider they belong to.
+                  This site uses Microsoft Clarity, which records sessions
+                  (clicks, scrolling and what's on screen, including the editor
+                  and the projects you open) so we can see how Webfoundry is
+                  used. Microsoft processes these recordings. We plan to remove
+                  it once Webfoundry is established. Apart from those
+                  recordings, your projects are stored only in your browser, or
+                  on your own disk when you use the Webfoundry Companion, unless
+                  you choose to share or publish them. API keys you enter stay
+                  in your browser, are masked in recordings, and are sent only
+                  to the AI provider they belong to.
                 </p>
               </details>
             </div>

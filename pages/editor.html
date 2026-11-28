@@ -3720,7 +3720,7 @@
                   class="w-full text-left px-3 py-2 flex justify-between items-center rounded hover:bg-black/50 outline-none disabled:opacity-50"
                   wf-if="!state.assistant.session"
                   wf-onclick="event.preventDefault(), post('assistant.start')"
-                  wf-disabled="state.assistant.initializing"
+                  wf-disabled="state.assistant.initializing || !state.settings.hasOpenAIKey"
                   value=""
                 >
                   <div>Voice assistant</div>
@@ -3729,6 +3729,12 @@
                     wf-if="state.assistant.initializing"
                   >
                     Connecting...
+                  </div>
+                  <div
+                    class="text-sm text-amber-400"
+                    wf-if="!state.settings.hasOpenAIKey"
+                  >
+                    Needs OpenAI key
                   </div>
                 </button>
                 <button

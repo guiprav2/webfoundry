@@ -1,9 +1,25 @@
 import actions from '../other/actions.js';
-import autoassist from 'https://cdn.jsdelivr.net/npm/@camilaprav/kittygpt@0.0.65/autoassist.js/+esm';
+import autoassist from 'https://cdn.jsdelivr.net/npm/@camilaprav/kittygpt@0.0.75/autoassist.js/+esm';
 import morphdom from 'https://cdn.jsdelivr.net/npm/morphdom@2.7.8/+esm';
 import { arrayify, debounce, resolve } from '../other/util.js';
 import { loadman } from '../other/util.js';
 import { userAction } from '../other/shadowEditors.js';
+import { getOpenAIKey, setOpenAIKey } from '../other/openai.js';
+
+let model = 'gpt-realtime-2025-08-28';
+let voice = 'alloy';
+let consentKey = 'webfoundry:voiceAssistantConsent';
+
+async function confirmVoiceAssistant() {
+  try { if (localStorage.getItem(consentKey)) return true } catch {}
+  let [btn] = await showModal('ConfirmationDialog', {
+    title: 'Start the voice assistant?',
+    message: `Your microphone audio and the open page's HTML go from this browser straight to OpenAI's Realtime API, using your OpenAI API key and billed to your OpenAI account. Webfoundry's servers never see your audio or your key.`,
+  });
+  if (btn !== 'yes') return false;
+  try { localStorage.setItem(consentKey, '1') } catch {}
+  return true;
+}
 
 export default class Assistant {
   actions = {
@@ -46,6 +62,7 @@ export default class Assistant {
     },
 
     start: async (tutorial = false) => {
+      if (!getOpenAIKey() || !await confirmVoiceAssistant()) return;
       try {
         this.state.tutorial = tutorial && [];
         this.state.initializing = true;
@@ -55,8 +72,9 @@ export default class Assistant {
         await new Promise((pres, prej) => { mss.onerror = prej; mss.onload = pres });
         await new Promise((pres, prej) => meSpeak.loadVoice('voices/en/en-us.json', success => success ? pres() : prej(new Error(`Could not load meSpeak voice`))));
         this.state.session = await autoassist({
-          endpoint: 'https://kittygpt.netlify.app/.netlify/functions/voicechat',
-          model: 'gpt-realtime-2025-08-28',
+          apiKey: getOpenAIKey(), // kittygpt mints the session token from OpenAI directly; the key goes nowhere else
+          model,
+          voice,
           navdisable: true,
           idtrack: true,
           removeInvisible: false,
@@ -102,6 +120,7 @@ export default class Assistant {
         tutorial && this.state.session.prompt('cue alpha');
       } catch (err) {
         this.state.tutorial = null;
+        if (err.status === 401) setOpenAIKey('');
         throw err;
       } finally {
         this.state.initializing = false;

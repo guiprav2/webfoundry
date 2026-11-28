@@ -234,23 +234,55 @@ async function readBundle(res, onProgress) {
   return new Blob(chunks);
 }
 
+// Runtime bundles are 80–130 MB and the same for every export, so they're kept in Cache Storage
+// and only downloaded again when the server's copy changes, judged by a cheap HEAD request: its ETag,
+// or its size where CORS hides the ETag (the Nasty site's _headers expose only Content-Length). Each
+// cached copy carries the SHA-256 of what was downloaded and is re-hashed before use, so a corrupt
+// entry is dropped and fetched again instead of producing a broken app. Offline, the cache is used.
+const BUNDLE_CACHE = 'nasty-runtime-bundles';
+
+async function sha256Hex(buf) {
+  return [...new Uint8Array(await crypto.subtle.digest('SHA-256', buf))].map(b => b.toString(16).padStart(2, '0')).join('');
+}
+
+async function fetchRuntimeBundle(url, label, onProgress) {
+  let cache = await globalThis.caches?.open(BUNDLE_CACHE).catch(() => null);
+  let head = await fetch(url, { method: 'HEAD', cache: 'no-store' }).catch(() => null);
+  let version = !head?.ok ? null : head.headers.get('ETag') || (head.headers.get('Content-Length') && `size:${head.headers.get('Content-Length')}`);
+  let cached = await cache?.match(url).catch(() => null);
+  if (cached) {
+    if (!head?.ok || (version && cached.headers.get('X-Bundle-Version') === version)) {
+      onProgress?.({ phase: 'cached' });
+      let buf = await cached.arrayBuffer();
+      if (await sha256Hex(buf) === cached.headers.get('X-Bundle-SHA256')) return new Blob([buf]);
+      console.warn(`Cached ${label} runtime bundle failed its hash check; downloading it again.`);
+    }
+    await cache.delete(url).catch(() => {});
+  }
+  let res = await fetch(url, { cache: 'no-store' });
+  if (!res.ok) throw new Error(`Failed to download ${label} runtime bundle (${res.status}). Expected ${url}`);
+  let blob = await readBundle(res, onProgress);
+  let size = res.headers.get('Content-Encoding') ? null : Number(res.headers.get('Content-Length')) || null;
+  if (size && blob.size !== size) throw new Error(`The ${label} runtime download was cut short (${blob.size} of ${size} bytes). Try again.`);
+  if (cache) {
+    let sha = await sha256Hex(await blob.arrayBuffer());
+    let headers = { 'Content-Type': 'application/octet-stream', 'X-Bundle-Version': version || '', 'X-Bundle-SHA256': sha };
+    await cache.put(url, new Response(blob, { headers })).catch(err => console.warn(`Couldn't cache the ${label} runtime bundle:`, err));
+  }
+  return blob;
+}
+
 /**
  * @param {string} project
  * @param {object} [opts] window options, plus optional onProgress({ phase, loaded?, total?, percent? })
- *   with phases files, fonts, compress, download, build.
+ *   with phases files, fonts, compress, cached or download, build.
  * @returns {Promise<Blob>}
  */
 export async function exportLinuxAppImage(project, opts = {}) {
   const files = await buildOverlayFiles(project, { bundleFileName: `${opts.name || 'app'}-x86_64.AppImage`, ...opts });
   opts.onProgress?.({ phase: 'compress' });
   const tarGz = await createTarGz(files);
-  const runtimeRes = await fetch(LINUX_BUNDLE_URL);
-  if (!runtimeRes.ok) {
-    throw new Error(
-      `Failed to download linux-x64 runtime bundle (${runtimeRes.status}). Expected ${LINUX_BUNDLE_URL}`,
-    );
-  }
-  const runtimeBlob = await readBundle(runtimeRes, opts.onProgress);
+  const runtimeBlob = await fetchRuntimeBundle(LINUX_BUNDLE_URL, 'linux-x64', opts.onProgress);
   opts.onProgress?.({ phase: 'build' });
   return appendOverlay(runtimeBlob, tarGz);
 }
@@ -261,19 +293,13 @@ export async function exportLinuxAppImage(project, opts = {}) {
  * apk-signing-key.js). Required: there's no shared fallback key.
  * @param {string} project
  * @param {object} [opts] window options, plus optional onProgress({ phase, loaded?, total?, percent? })
- *   with phases files, fonts, download, build, pack (percent), sign.
+ *   with phases files, fonts, cached or download, build, pack (percent), sign.
  * @returns {Promise<Blob>}
  */
 export async function exportAndroidApk(project, opts = {}) {
   if (!opts.signingKey?.keyPem || !opts.signingKey?.certPem) throw new Error('exportAndroidApk needs opts.signingKey ({ keyPem, certPem }), the project\'s APK signing key.');
   const files = await buildOverlayFiles(project, { bundleFileName: `${opts.name || 'app'}.apk`, ...opts });
-  const runtimeRes = await fetch(ANDROID_BUNDLE_URL);
-  if (!runtimeRes.ok) {
-    throw new Error(
-      `Failed to download android-arm64 runtime bundle (${runtimeRes.status}). Expected ${ANDROID_BUNDLE_URL}`,
-    );
-  }
-  const runtimeBuf = new Uint8Array(await (await readBundle(runtimeRes, opts.onProgress)).arrayBuffer());
+  const runtimeBuf = new Uint8Array(await (await fetchRuntimeBundle(ANDROID_BUNDLE_URL, 'android-arm64', opts.onProgress)).arrayBuffer());
   opts.onProgress?.({ phase: 'build' });
   const zip = await JSZip.loadAsync(runtimeBuf);
 

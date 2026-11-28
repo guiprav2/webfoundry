@@ -670,6 +670,7 @@ function nativeExportProgressMsg(target, { phase, loaded, total, percent }) {
     case 'files': return 'Collecting project files...';
     case 'fonts': return 'Bundling fonts...';
     case 'compress': return 'Compressing project...';
+    case 'cached': return `Using the cached ${runtime} runtime...`;
     case 'download':
       if (!total) return `Downloading ${runtime} runtime... ${mb(loaded)} MB`;
       return `Downloading ${runtime} runtime... ${Math.floor((loaded / total) * 100)}% (${mb(loaded)} / ${mb(total)} MB)`;

@@ -904,7 +904,7 @@
                     type="button"
                     class="flex-1 rounded px-3 py-2 border border-transparent bg-[#121d2b] hover:bg-[#1a2a40] outline-none text-sm transition-colors"
                     wf-onclick="this.setDeployType('production')"
-                    wf-class="{{this.deployType === 'production' &amp;&amp; 'border-[#2a9df4] bg-[#0b1521]'}}"
+                    wf-class="{{replaces bg-[#121d2b]: this.deployType === 'production' ? 'bg-[#0071b2] text-white' : 'bg-[#121d2b]'}} {{replaces hover:bg-[#1a2a40]: this.deployType === 'production' ? 'hover:bg-[#008ad9]' : 'hover:bg-[#1a2a40]'}}"
                     value=""
                   >
                     Production
@@ -913,7 +913,7 @@
                     type="button"
                     class="flex-1 rounded px-3 py-2 border border-transparent bg-[#121d2b] hover:bg-[#1a2a40] outline-none text-sm transition-colors"
                     wf-onclick="this.setDeployType('preview')"
-                    wf-class="{{this.deployType === 'preview' &amp;&amp; 'border-[#2a9df4] bg-[#0b1521]'}}"
+                    wf-class="{{replaces bg-[#121d2b]: this.deployType === 'preview' ? 'bg-[#0071b2] text-white' : 'bg-[#121d2b]'}} {{replaces hover:bg-[#1a2a40]: this.deployType === 'preview' ? 'hover:bg-[#008ad9]' : 'hover:bg-[#1a2a40]'}}"
                     value=""
                   >
                     Deploy Preview

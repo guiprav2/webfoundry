@@ -587,7 +587,7 @@ export default class Files {
         let [choice] = await showModal('ChoiceDialog', {
           title: 'Native export is in beta',
           message: `Exported apps run on Nasty, Webfoundry's own renderer, not in a browser. It covers only part of the web platform so far: many browser APIs, CSS features and libraries don't work yet, and plenty of projects won't run as they are. The way to find out is to export and try. Removing ${NASTY_LOCK} turns native export on for this project.`,
-          choices: [{ value: 'no', label: 'Cancel' }, { value: 'unlock', label: 'Remove lock and export', tone: 'primary' }],
+          choices: [{ value: 'no', label: 'Cancel' }, { value: 'unlock', label: 'Unlock and export', tone: 'primary' }],
         });
         if (choice !== 'unlock') return;
         await rfiles.rm(project, NASTY_LOCK);

@@ -9,7 +9,6 @@ Export a Webfoundry project as a self-contained **native bundle**:
 
 | Path | Role |
 |------|------|
-| `signing/key.pem` / `cert.pem` | Shipped debug signing material for browser APK resign (sideload only). |
 | `main.js` | Native entry: Window + Document, shims, boots `webfoundry/app.js`. |
 | `shim.js` | Browser shims + window proxy into live WF globals. |
 | `wf-globals.mjs` | Live ESM exports for bare `state` / `post` / `d` / … |

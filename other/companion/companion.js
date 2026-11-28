@@ -86,13 +86,20 @@ setInterval(() => {
 // Note: build matcher per request root so the caller's .gitignore is honored.
 s.rpc('files:list', async ({ path: listRoot }) => {
   inWorkspace(listRoot);
+  return await listFiles(listRoot);
+});
+
+async function listFiles(listRoot) {
   // Only honor the .gitignore at the listing root; use it to prune traversal
   let ignoreGlobs = buildGlobIgnoresFromGitignore(listRoot);
   let files = await glob(`${listRoot}/**/*`, { nodir: true, dot: true, ignore: ignoreGlobs });
   // Final guard for negations and edge cases using listRoot's .gitignore only
   let localIsIgnored = buildGitignoreMatcher(listRoot);
-  return files.filter(p => !localIsIgnored(p));
-});
+  files = files.filter(p => !localIsIgnored(p));
+  // glob's nodir doesn't catch symlinks to directories; they can't be loaded as files.
+  let isDir = await Promise.all(files.map(p => fsp.stat(p).then(x => x.isDirectory(), () => false)));
+  return files.filter((p, i) => !isDir[i]);
+}
 
 s.rpc('files:stat', async ({ path }) => {
   inWorkspace(path);
@@ -124,6 +131,10 @@ s.rpc('files:mkdir', async ({ path }) => { await mkdirp(inWorkspace(path)) });
 // Symlinks are skipped. A .git under a gitignored directory is skipped along with that directory.
 s.rpc('files:gitEntries', async ({ path: root }) => {
   inWorkspace(root);
+  return await gitEntries(root);
+});
+
+async function gitEntries(root) {
   let ignore = buildGlobIgnoresFromGitignore(root).filter(x => !/\/\.git\/\*\*$/.test(x));
   let localIsIgnored = buildGitignoreMatcher(root);
   let entries = [];
@@ -139,6 +150,54 @@ s.rpc('files:gitEntries', async ({ path: root }) => {
     if (parent === path.normalize(root) || !localIsIgnored(parent)) await walk(x);
   }
   return entries;
+}
+
+// Everything under root that files:list and files:gitEntries leave out, so turning Companion FS off
+// wouldn't copy it into browser storage: gitignored paths, node_modules, swap files, symlinks to
+// directories, empty directories. Paths are relative to root. A directory whose whole contents are
+// left out is reported once ({ path: 'dir/', files: n }); an empty one is { path: 'dir/', files: 0 }.
+s.rpc('files:leftOut', async ({ path: root }) => {
+  inWorkspace(root);
+  root = path.normalize(root);
+  let kept = new Set((await listFiles(root)).map(x => path.normalize(x)));
+  let git = new Set((await gitEntries(root)).map(x => path.normalize(x.path)));
+  let rel = p => path.relative(root, p).split(path.sep).join('/');
+  async function walk(p) {
+    let st = await fsp.lstat(p);
+    if (kept.has(p) || git.has(p)) return { out: [], all: false, files: 0 }; // git dirs are copied whole
+    if (st.isSymbolicLink() || !st.isDirectory()) return { out: [{ path: rel(p), files: 1 }], all: true, files: 1 };
+    let names = await fsp.readdir(p);
+    if (!names.length) return { out: [{ path: `${rel(p)}/`, files: 0 }], all: true, files: 0 };
+    let kids = [];
+    for (let x of names.sort()) kids.push(await walk(path.join(p, x)));
+    let files = kids.reduce((n, x) => n + x.files, 0);
+    if (p !== root && kids.every(x => x.all)) return { out: [{ path: `${rel(p)}/`, files }], all: true, files };
+    return { out: kids.flatMap(x => x.out), all: false, files };
+  }
+  return (await walk(root)).out;
+});
+
+// Deletes exactly the given files (the ones Companion FS off just copied), then the directories
+// that end up empty, deepest first, without touching anything else under root.
+s.rpc('files:rmPaths', async ({ ws, path: root, paths = [], dirs = [] }) => {
+  inWorkspace(root);
+  root = path.normalize(root);
+  let parents = new Set(dirs.map(x => path.normalize(inWorkspace(x))));
+  let realRoot = await fsp.realpath(root);
+  for (let x of paths) {
+    let p = path.normalize(inWorkspace(x));
+    if (!p.startsWith(root + path.sep)) throw new Error(`Not under ${root}: ${x}`);
+    // A path through a symlinked directory would delete the link's target, maybe outside the project.
+    let dir = path.resolve(path.dirname(p));
+    if (await fsp.realpath(dir).catch(() => null) !== path.join(realRoot, path.relative(path.resolve(root), dir))) continue;
+    await fsp.rm(p, { force: true });
+    markFileOp(ws, x);
+    for (let d = path.dirname(p); d.startsWith(root + path.sep); d = path.dirname(d)) parents.add(d);
+  }
+  for (let d of [...parents].sort((a, b) => b.length - a.length)) {
+    try { await fsp.rmdir(d) } catch (err) { if (err.code !== 'ENOTEMPTY' && err.code !== 'ENOENT' && err.code !== 'EEXIST') throw err }
+  }
+  try { await fsp.rmdir(root) } catch {} // Gone only if nothing was kept.
 });
 
 s.rpc('files:mv', async ({ path, newPath }) => await fsp.rename(inWorkspace(path), inWorkspace(newPath)));

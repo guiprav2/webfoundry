@@ -12,8 +12,6 @@ import { fetchGoogleFontFaces, fontFileStem, gfontTokenToFamily, scanGfontNames 
 let NASTY_RUNTIME_BASE = 'https://nasty-engine.netlify.app/runtime/';
 let LINUX_BUNDLE_URL = `${NASTY_RUNTIME_BASE}nasty-runtime-x86_64.AppImage`;
 let ANDROID_BUNDLE_URL = `${NASTY_RUNTIME_BASE}nasty-runtime-arm64.apk`;
-const SIGNING_KEY_URL = new URL('./signing/key.pem', import.meta.url).href;
-const SIGNING_CERT_URL = new URL('./signing/cert.pem', import.meta.url).href;
 
 function clampDim(value, fallback) {
   const n = Number(value);
@@ -61,7 +59,6 @@ async function buildOverlayFiles(project, opts = {}) {
   const files = {};
   for (const path of await rfiles.list(project)) {
     if (/(^\.git\/|(^|\/)node_modules\/)/.test(path)) continue;
-    if (path.startsWith('nasty/signing/')) continue;
     const blob = await rfiles.load(project, path);
     if (!blob) continue;
     files[path] = new Uint8Array(await blob.arrayBuffer());
@@ -260,14 +257,15 @@ export async function exportLinuxAppImage(project, opts = {}) {
 
 /**
  * Inject project overlay into the hosted android-arm64 runtime APK and resign
- * with opts.signingKey ({ keyPem, certPem }; Files.exportNative passes the project's), or else
- * the shared debug key in nasty/signing, which anyone can download: only for local testing.
+ * with opts.signingKey ({ keyPem, certPem }; Files.exportNative passes the project's, see
+ * apk-signing-key.js). Required: there's no shared fallback key.
  * @param {string} project
  * @param {object} [opts] window options, plus optional onProgress({ phase, loaded?, total?, percent? })
  *   with phases files, fonts, download, build, pack (percent), sign.
  * @returns {Promise<Blob>}
  */
 export async function exportAndroidApk(project, opts = {}) {
+  if (!opts.signingKey?.keyPem || !opts.signingKey?.certPem) throw new Error('exportAndroidApk needs opts.signingKey ({ keyPem, certPem }), the project\'s APK signing key.');
   const files = await buildOverlayFiles(project, { bundleFileName: `${opts.name || 'app'}.apk`, ...opts });
   const runtimeRes = await fetch(ANDROID_BUNDLE_URL);
   if (!runtimeRes.ok) {
@@ -315,17 +313,7 @@ export async function exportAndroidApk(project, opts = {}) {
   let onPack = opts.onProgress && (meta => opts.onProgress({ phase: 'pack', percent: meta.percent }));
   const unsigned = await zip.generateAsync({ type: 'uint8array', compression: 'DEFLATE' }, onPack);
   opts.onProgress?.({ phase: 'sign' });
-  // opts.signingKey { keyPem, certPem } (e.g. from apk-signing-key.js) replaces the shared debug key.
-  const [keyPem, certPem] = opts.signingKey ? [opts.signingKey.keyPem, opts.signingKey.certPem] : await Promise.all([
-    fetch(SIGNING_KEY_URL).then(r => {
-      if (!r.ok) throw new Error(`Missing nasty/signing/key.pem (${r.status})`);
-      return r.text();
-    }),
-    fetch(SIGNING_CERT_URL).then(r => {
-      if (!r.ok) throw new Error(`Missing nasty/signing/cert.pem (${r.status})`);
-      return r.text();
-    }),
-  ]);
+  const { keyPem, certPem } = opts.signingKey;
   let signedApk;
   try {
     signedApk = await signApkInWorker(unsigned, keyPem, certPem);

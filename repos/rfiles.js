@@ -115,9 +115,12 @@ class FilesRepository {
     return await zip.generateAsync({ type: 'blob' });
   }
 
-  async push(project) {
+  // Copies the project into browser storage, then removes it from disk: the whole folder, or with
+  // keepLeftOut only what was copied, so whatever files:list leaves out (see files:leftOut) stays.
+  async push(project, { keepLeftOut = false } = {}) {
     let [name, uuid] = project.split(':');
-    for (let x of (await post('companion.rpc', 'files:list', { path: name })).map(x => x.slice(name.length + 1))) {
+    let listed = (await post('companion.rpc', 'files:list', { path: name })).map(x => x.slice(name.length + 1));
+    for (let x of listed) {
       await lf.setItem(`webfoundry:projects:files:${uuid}:${x}`, unb64(await post('companion.rpc', 'files:load', { path: `${name}/${x}` }), mimeLookup(x)));
       await post('broadcast.publish', 'files:add', { path: `${name}/${x}` });
     }
@@ -129,7 +132,12 @@ class FilesRepository {
       if (blob) await lf.setItem(`webfoundry:projects:git:${uuid}:${x.path}`, blob);
     }
     await lf.setItem(`webfoundry:projects:gitmeta:${uuid}`, entries);
-    await post('companion.rpc', 'files:rm', { path: `${name}/` });
+    if (!keepLeftOut) await post('companion.rpc', 'files:rm', { path: `${name}/` });
+    else await post('companion.rpc', 'files:rmPaths', {
+      path: name,
+      paths: [...listed, ...entries.filter(x => !x.dir).map(x => x.path)].map(x => `${name}/${x}`),
+      dirs: entries.filter(x => x.dir).map(x => `${name}/${x.path}`),
+    });
     return true;
   }
 

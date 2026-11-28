@@ -48,6 +48,8 @@ async function main() {
       let projectId = null;
       if (!parsed.spec.anyProject) projectId = parsed.route.project ?? (instance ? await resolveProjectId().then(x => x.projectId, () => null) : (await resolveProjectId()).projectId);
       result = await invoke(instance, projectId);
+      if (parsed.spec.reload && result?.success) result = await awaitReconnect(call, result);
+      if (parsed.spec.close && result?.success) result = await awaitDisconnect(call, result);
     }
     let formatted = formatWfResult(parsed.spec, result, process.argv.slice(2));
     process.stdout.write(formatted.stdout);
@@ -102,6 +104,28 @@ async function openInstance(call, url) {
     if (added) return { success: true, url, instance: added.id };
   }
   return { success: true, url, instance: null };
+}
+
+// The tab keeps its instance id across reloads (sessionStorage), so wait for that id to drop off
+// and come back, and report the project it reopened.
+async function awaitReconnect(call, result) {
+  let gone = false;
+  for (let i = 0; i < 60; i++) {
+    await new Promise(pres => setTimeout(pres, 500));
+    let x = (await call('wf:instances', {}).catch(() => [])).find(x => x.id === result.id);
+    if (!x) { gone = true; continue }
+    // Back with its project reopened (identify only names the project once it's selected).
+    if ((gone || i >= 6) && (!result.project || x.project === result.project || i >= 40)) return { ...result, reconnected: true, project: x.project ?? null };
+  }
+  return { ...result, reconnected: false };
+}
+
+async function awaitDisconnect(call, result) {
+  for (let i = 0; i < 20; i++) {
+    await new Promise(pres => setTimeout(pres, 500));
+    if (!(await call('wf:instances', {}).catch(() => [])).some(x => x.id === result.id)) return { ...result, disconnected: true };
+  }
+  return { ...result, disconnected: false };
 }
 
 async function invokeCompanion(key, proc, params, projectId) {

@@ -67,6 +67,29 @@ export default class Companion {
       await sendIdentify(client);
     },
 
+    // After wf reload-instance: reopen the project and file the tab had open. App.init calls this last,
+    // once Files and Designer listen; only a Companion-folder project waits for the Companion.
+    reopenAfterReload: async () => {
+      let saved = sessionStorage.webfoundryReopen;
+      if (!saved) return;
+      delete sessionStorage.webfoundryReopen;
+      try {
+        let { project, file } = JSON.parse(saved);
+        if (!project) return;
+        if (rprojects.storage(project) === 'cfs' && this.state.client?.status !== 'connected') await nextEvent('companion:connected', 15000);
+        await post('projects.load');
+        if (!state.projects.list.includes(project)) return console.warn(`Couldn't reopen ${project} after reload: not in the project list.`);
+        if (state.projects.current !== project) {
+          let loaded = nextEvent('files:load:ready', 30000);
+          await post('projects.select', project);
+          await loaded;
+        }
+        if (file && state.files.current !== file) await post('files.select', file);
+      } catch (err) {
+        console.error('Failed to reopen after reload:', err);
+      }
+    },
+
     send: data => {
       let { client } = this.state;
       if (client?.status !== 'connected') throw new Error(`Companion not connected`);
@@ -353,6 +376,23 @@ async function runWfCommand(command) {
         : state.projects.list.map(x => ({ name: x.split(':')[0], storage: rprojects.storage(x), open: x === open }));
       return { success: true, id: instanceId(), collab: isPeer(), projects };
     }
+    case 'reloadInstance': {
+      if (loadman.busy() && !params.force) return { success: false, error: `This instance is busy (loading or saving). Retry in a moment, or pass --force.` };
+      // Reopen the same project and file once the reloaded tab reconnects (see reopenAfterReload).
+      sessionStorage.webfoundryReopen = JSON.stringify({ project: state.projects.current, file: state.files.current });
+      setTimeout(() => location.reload(), 300); // Let this reply reach the Companion first.
+      return { success: true, id: instanceId(), project: state.projects.current?.split(':')[0] ?? null };
+    }
+    case 'closeInstance': {
+      if (loadman.busy() && !params.force) return { success: false, error: `This instance is busy (loading or saving). Retry in a moment, or pass --force.` };
+      // Scripts can only close windows they opened, so a tab from wf open (xdg-open) usually stays:
+      // then blank it, which stops the app and drops its Companion connection.
+      setTimeout(() => {
+        window.close();
+        setTimeout(() => location.replace('about:blank'), 300);
+      }, 300); // Let this reply reach the Companion first.
+      return { success: true, id: instanceId() };
+    }
     case 'openProject': {
       if (isPeer()) return { success: false, error: `Collab instances follow the host's project.` };
       let project = state.projects.list.find(x => x.split(':')[0] === params.name);
@@ -369,7 +409,12 @@ async function runWfCommand(command) {
       if (!/^[\w-][\w.-]*$/.test(params.name)) return { success: false, error: `Invalid project name: ${params.name}` };
       if (state.projects.list.some(x => x.split(':')[0] === params.name)) return { success: false, error: `Project already exists: ${params.name}` };
       let loaded = nextEvent('files:load:ready', 30000);
-      await post('projects.create', params.name);
+      let cancelled = false;
+      let onCancel = () => cancelled = true;
+      state.event.bus.on('projects:create:cancel', onCancel);
+      try { await post('projects.create', params.name) } finally { state.event.bus.off('projects:create:cancel', onCancel) }
+      // The folder already existed on disk and the user cancelled the overwrite/keep prompt.
+      if (cancelled) return { success: false, error: `The user cancelled: ${params.name}/ already exists on disk.` };
       await loaded;
       return { success: true, project: params.name };
     }
@@ -664,6 +709,7 @@ function buildDesignerResponse(result, cur, extra = {}) {
   if (result?.handlers) response.handlers = result.handlers;
   if (result?.missingIds) response.missingIds = result.missingIds;
   if (result?.createdIds) response.createdIds = result.createdIds;
+  if (result?.error) response.error = result.error;
   return response;
 }
 

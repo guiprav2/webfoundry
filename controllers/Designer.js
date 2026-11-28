@@ -139,7 +139,7 @@ export default class Designer {
     selSize: null,
     // Scroll the canvas to an agent's selection while you have none of your own ("f" toggles).
     // Off on every load, never persisted.
-    followAgents: false,
+    followAgents: true, // On by default: the user sees what agents are doing as they do it.
 
     get tagLabel() {
       let s = this.current.cursors[state.collab.uid];
@@ -458,11 +458,15 @@ export default class Designer {
     },
 
     resize: ev => {
-      ev.target.setPointerCapture(ev.pointerId);
+      // post() runs this after an await, too late for setPointerCapture to take, so moves would go
+      // to the page iframe under the cursor. Mute the iframes and listen on window instead.
+      let frames = [...document.querySelectorAll('iframe')].filter(x => x.style.pointerEvents !== 'none');
+      for (let x of frames) x.style.pointerEvents = 'none';
       let canvas = document.querySelector('#Canvas');
       let crect = canvas.getBoundingClientRect();
       let lpadder = document.querySelector('.Designer-leftPadder');
       let move = mev => {
+        if (!mev.buttons) return end(); // Released before this action ran.
         let ifrect = document.querySelector('.Designer-activeFrame').getBoundingClientRect();
         let w = `${Math.max(320, (mev.clientX - (crect.left + crect.width / 2)) * 2)}px`;
         if (parseInt(w, 10) >= crect.width - 16) w = '100%';
@@ -475,11 +479,15 @@ export default class Designer {
         ifs = getComputedStyle(document.querySelector('.Designer-activeFrame'));
         state.event.bus.emit('designer:resize:ready', { width: ifs.width, height: ifs.height });
       };
-      ev.target.addEventListener('pointermove', move);
-      ev.target.addEventListener('pointerup', () => {
-        ev.target.removeEventListener('pointermove', move);
-        ev.target.releasePointerCapture(ev.pointerId);
-      }, { once: true });
+      let end = () => {
+        removeEventListener('pointermove', move);
+        removeEventListener('pointerup', end);
+        removeEventListener('pointercancel', end);
+        for (let x of frames) x.style.pointerEvents = '';
+      };
+      addEventListener('pointermove', move);
+      addEventListener('pointerup', end);
+      addEventListener('pointercancel', end);
     },
 
     toggleMobileKeyboard: async () => {

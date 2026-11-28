@@ -80,27 +80,44 @@ export default class Projects {
           break;
         }
       }
+      // With Companion FS the project is a workspace folder, which may already hold files (a clone, or
+      // a project from another browser). Ask before scaffolding over them; other files are never touched.
+      let existing = new Set();
+      if (state.companion.client?.status === 'connected') {
+        existing = new Set((await post('companion.rpc', 'files:list', { path: name })).map(x => x.slice(name.length + 1)));
+      }
+      let keep = false;
+      if (existing.size) {
+        let [choice] = await showModal('ChoiceDialog', {
+          title: `${name}/ already exists on disk`,
+          message: `It has ${existing.size === 1 ? '1 file' : `${existing.size} files`}. Keep files only adds the Webfoundry files it's missing. Overwrite replaces the ones it has (index.html, pages/index.html, AGENTS.md, wf.config.js, the webfoundry/ runtime…) with fresh copies. Other files stay as they are either way.`,
+          choices: [{ value: 'no', label: 'Cancel' }, { value: 'keep', label: 'Keep files', tone: 'primary' }, { value: 'overwrite', label: 'Overwrite', tone: 'danger' }],
+        });
+        if (choice !== 'keep' && choice !== 'overwrite') return bus.emit('projects:create:cancel');
+        keep = choice === 'keep';
+      }
       let project = await loadman.run('projects.create', async () => {
         bus.emit('projects:create:confirmed', { name });
         let project = rprojects.create(name);
+        let save = async (path, blob) => keep && existing.has(path) ? null : await rfiles.save(project, path, blob);
         let uuid = project.split(':')[1];
         opt.nerdfonts ??= true;
         opt.tailwind ??= true;
         opt.betterscroll ??= true;
         state.projects.list.push(project); // needed by rprojects.config
-        await rprojects.config(project, opt);
+        if (!(keep && existing.has('wf.uiconfig.json'))) await rprojects.config(project, opt);
         // Decoration projects have no pages of their own: just the hooks and shared media.
         if (opt.decoration) {
           let { origin } = opt.decoration;
           let model = { version: 1, origin, startPath: '/', hooks: [] };
-          await rfiles.save(project, DECORATION_FILE, new Blob([`${JSON.stringify(model, null, 2)}\n`], { type: 'application/json' }));
-          await rfiles.save(project, 'media/.keep', new Blob([''], { type: 'text/plain' }));
-          await rfiles.save(project, 'AGENTS.md', new Blob([await (await fetch('AGENTS.md')).text()], { type: 'text/markdown' }));
-          await rfiles.save(project, 'wf.config.js', new Blob([await (await fetch('webfoundry/wf.config.js')).text()], { type: 'text/javascript' }));
+          await save(DECORATION_FILE, new Blob([`${JSON.stringify(model, null, 2)}\n`], { type: 'application/json' }));
+          await save('media/.keep', new Blob([''], { type: 'text/plain' }));
+          await save('AGENTS.md', new Blob([await (await fetch('AGENTS.md')).text()], { type: 'text/markdown' }));
+          await save('wf.config.js', new Blob([await (await fetch('webfoundry/wf.config.js')).text()], { type: 'text/javascript' }));
           bus.emit('projects:create:ready', { project });
           return project;
         }
-        await Promise.all(['controllers', 'components', 'media', 'pages'].map(async x => await rfiles.save(project, `${x}/.keep`, new Blob([''], { type: 'text/plain' }))));
+        await Promise.all(['controllers', 'components', 'media', 'pages'].map(async x => await save(`${x}/.keep`, new Blob([''], { type: 'text/plain' }))));
         await Promise.all([
           'AGENTS.md',
           'index.html',
@@ -120,11 +137,11 @@ export default class Projects {
           if (x === 'index.html') text = stripClarity(text).replace('<title>Webfoundry</title>', `<title>${esc(name)}</title>`);
           let target = x;
           if (target.endsWith('/wf.config.js')) target = 'wf.config.js';
-          await rfiles.save(project, target, new Blob([text], { type: mimeLookup(x) }));
+          await save(target, new Blob([text], { type: mimeLookup(x) }));
         }));
         // Written inline: hosts like Netlify consume _redirects instead of serving it, so it can't be fetched.
-        await rfiles.save(project, '_redirects', new Blob([PROJECT_REDIRECTS], { type: 'text/plain' }));
-        await rfiles.save(project, 'pages/index.html', new Blob([defaultHtml()], { type: 'text/html' }));
+        await save('_redirects', new Blob([PROJECT_REDIRECTS], { type: 'text/plain' }));
+        await save('pages/index.html', new Blob([defaultHtml()], { type: 'text/html' }));
         bus.emit('projects:create:ready', { project });
         return project;
       });

@@ -53,6 +53,7 @@ export default class App {
       state.event.bus.on('files:select:ready', async ({ path }) => this.state.mobile && path && await post('app.selectPanel', null));
       // Must run after designer.init so Designer is listening when the imported project's index.html gets auto-selected.
       !collab && await post('files.handleGitImportQuery');
+      !collab && await post('companion.reopenAfterReload');
     },
 
     selectPanel: x => {

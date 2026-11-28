@@ -133,7 +133,7 @@ Webfoundry templates support **declarative bindings**:
 
 * The syntax is exactly `name of expr`, with one variable. There's no index variable.
 * `wf-if` and `wf-map` can't share an element (it throws). Nest them instead.
-* At runtime, `wf-if` and `wf-map` elements and the page root lose the `hidden` attribute and the `hidden` / `invisible` classes, so those are safe for decluttering the visual editor. `id` is removed from `wf-map` items.
+* At runtime, `wf-if` and `wf-map` elements and the page root lose the `hidden` attribute (what `wf toggle-hidden` sets), so it's safe for decluttering the visual editor. Classes are kept, so a `hidden` class stays hidden (and `hidden md:flex` still works). `id` is removed from `wf-map` items.
 
 ### Components
 
@@ -405,7 +405,7 @@ The `wf` command talks to the local Companion server, which forwards to the Webf
 * `wf change-element-id --id hero_title`
 * `wf add-css-classes class...`
 * `wf remove-css-classes class...`
-* `wf replace-css-classes --old "old classes" --new "new classes"` (for a regex: `--old 'wfregexp:/^bg-/'`)
+* `wf replace-css-classes --old "old classes" --new "new classes"` (for a regex: `--old 'wfregexp:/^bg-/'`). Every target must have all the `--old` classes (with a regex, at least one match), or nothing changes and the error names what's missing. `--new ""` just removes.
 * `wf replace-text "New copy"`
 * `wf set-placeholder "Placeholder text"`
 * `wf set-href https://example.com`
@@ -438,6 +438,8 @@ Use bare event names (`click`, not `onclick`). Quote the pairs, because parenthe
 * `wf projects` – list the projects visible on each instance, with their storage (`cfs` is on disk, `local` is browser storage) and which one is open.
 * `wf open-project <name>` / `wf create-project <name>` – open or create a project. Work on it from its folder under the workspace.
 * `wf open [--url <url>]` – open a new Webfoundry instance in the default browser and print its id.
+* `wf close-instance [--force]` – close an instance you opened yourself (`wf open`) once you're done with it, and wait until it disconnects. Browsers often refuse to let a page close a tab it didn't open; the tab then goes blank (disconnected) for the user to close. Never close instances the user opened. Same busy rule and `--force` as below.
+* `wf reload-instance [--force]` – reload an instance's tab, e.g. after changing Webfoundry's own code, and wait until it reconnects with the same id and the same project and file reopened. Prefer it over `wf open` when an instance just needs fresh code. It refuses while the instance is busy loading or saving; `--force` reloads anyway.
 * `wf list-editors` – list open visual editors: path, flags (`active`, `shadow`, `loading`, `preview`), cursors.
 * `wf deploy-info` – whether a Netlify API key is stored in the IDE and which Netlify site the project deploys to.
 * `wf deploy [--new <name> | --site <name|domain|id>] [--preview]` – deploy the project to Netlify and print its URL. The first deploy needs `--new` (creates `<name>.netlify.app`) or `--site` (an existing site); later deploys reuse that site. `--preview` makes a draft deploy with its own URL and leaves the live site alone. It uses the API key the user stored in the IDE, which you never see: if none is stored, ask the user to deploy once from the editor's Deploy button. Deploy only when the user asks, and prefer `--preview` unless they asked to publish. It can take a few minutes. Collab peers can't deploy.
@@ -557,7 +559,7 @@ A Decoration project has no pages. `site.decoration.json` stores the site's orig
 This section applies only when working on the Webfoundry repository itself. To change a repo `.html` file, open a new Webfoundry instance and edit through `wf`, never with text tools and never through the user's open tab.
 
 1. Back up the page, `webfoundry/scripts.json` and `webfoundry/templates.json`, and save `git status --short`.
-2. Open a new instance with `xdg-open http://localhost:8846/editor.html` or `xdg-open https://www.webfoundry.app/editor.html`. Run `wf instances` before and after to find the new instance's ID.
+2. Open a new instance with `xdg-open http://localhost:8846/editor.html` or `xdg-open https://www.webfoundry.app/editor.html`. Run `wf instances` before and after to find the new instance's ID. If an instance you opened earlier is still connected, `wf reload-instance --instance <id>` gives it fresh code instead.
 3. From the repo root, run `wf open-project webfoundry --instance <id>`, then `wf select-file pages/x.html --instance <id>`, and repeat `wf read-html --instance <id>` until the snapshot is there. Edit with the DOM commands and `--target`, using your own `--cur` and the same `--instance`.
 4. Wait a few seconds for the save, then diff the page against the backup. Only the intended markup should differ; otherwise restore the backup. Opening the project rewrites `webfoundry/scripts.json`, so restore it and `templates.json` from the backup. Pages are served from `templates.json`, so a new edit shows in the running app only after Webfoundry next regenerates it.
 

@@ -169,14 +169,10 @@ export default class Files {
       bus.on('settings:projects:option:start', async ({ k, v, preventDefault }) => {
         if (k !== 'storage') return;
         preventDefault();
-        let project = state.projects.current;
-        // Turning Companion FS off (v === 'local') moves files into browser storage, then deletes the folder on disk (rfiles.push).
-        let message = v === 'local'
-          ? `This will remove the project directory (${project.split(':')[0]}/) from your local file system. Its files will be moved into browser storage.`
-          : null;
-        let [btn] = await showModal('ConfirmationDialog', { title: 'Are you sure?', message });
+        if (v === 'local') return await post('files.confirmPush');
+        let [btn] = await showModal('ConfirmationDialog', { title: 'Are you sure?' });
         if (btn !== 'yes') return;
-        await post(v === 'local' ? 'files.push' : 'files.pull');
+        await post('files.pull');
       });
     },
 
@@ -336,11 +332,31 @@ export default class Files {
       bus.emit('files:reflect:ready', { project, templates, scripts, problems });
     }, 200),
 
-    push: async () => await loadman.run('files.push', async () => {
+    // Turning Companion FS off moves the files into browser storage and removes them from disk
+    // (rfiles.push). Some files never make it into storage (gitignored, node_modules, …), so list
+    // them first and let the user keep them on disk or delete them.
+    confirmPush: async () => {
+      let name = state.projects.current.split(':')[0];
+      let leftOut;
+      try { leftOut = await post('companion.rpc', 'files:leftOut', { path: name }) }
+      catch (err) {
+        console.error(err);
+        return await showModal('InfoDialog', { title: `Restart the Webfoundry Companion, then try again: this one can't tell which files would be left behind on disk.` });
+      }
+      if (!leftOut.length) {
+        let [btn] = await showModal('ConfirmationDialog', { title: 'Are you sure?', message: `This will remove the project directory (${name}/) from your local file system. Its files will be moved into browser storage.` });
+        if (btn === 'yes') await post('files.push');
+        return;
+      }
+      let [btn] = await showModal('CfsLeftOutDialog', { project: name, leftOut });
+      if (btn === 'keep' || btn === 'delete') await post('files.push', { keepLeftOut: btn === 'keep' });
+    },
+
+    push: async ({ keepLeftOut = false } = {}) => await loadman.run('files.push', async () => {
       let { bus } = state.event;
       let project = state.projects.current;
       bus.emit('files:push:start');
-      await rfiles.push(project);
+      await rfiles.push(project, { keepLeftOut });
       await post('settings.projectOption', 'storage', 'local', true);
       await post('broadcast.publish', 'files:push', { project });
       bus.emit('files:push:ready');
@@ -429,6 +445,10 @@ export default class Files {
       if (!key) return { success: false, error: `No Netlify API key in this browser. Ask the user to deploy once from the editor's Deploy button, which stores the key.` };
       let mode = preview ? 'preview' : 'production';
       return await loadman.run('files.deploy', async () => {
+        // Same progress modal as the Deploy button, so the user sees an agent deploying. showModal
+        // appends its <dialog> synchronously, so this is the one to close afterwards.
+        showModal('LoadingDialog', { msg: `Deploying to Netlify${mode === 'preview' ? ' (preview)' : ''}...` });
+        let progress = document.body.lastElementChild;
         try {
           let siteId = localStorage.getItem(`webfoundry:netlifySiteId:${project}`);
           let created = false;
@@ -444,6 +464,8 @@ export default class Files {
           return { success: true, mode, created, siteId, siteName: deploy.name, deployId: deploy.id, url };
         } catch (err) {
           return { success: false, error: err.message };
+        } finally {
+          if (progress?.tagName === 'DIALOG') progress.close(); // 'close' removes it and settles showModal
         }
       });
     },

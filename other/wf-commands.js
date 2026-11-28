@@ -180,6 +180,32 @@ let subcommands = {
       io.log(result.instance ? `Instance: ${result.instance}` : 'No new instance connected yet. Is Companion enabled in its settings?');
     },
   },
+  'reload-instance': {
+    description: 'Reload an instance\'s tab (e.g. to pick up changed Webfoundry code) and wait for it to reconnect: [--force].',
+    anyProject: true,
+    reload: true,
+    build: ({ flags, positionals }) => {
+      if (positionals.length) throw new Error('wf reload-instance takes no positional arguments; pick the instance with --instance.');
+      return { name: 'reloadInstance', params: { force: !!flags.force } };
+    },
+    format: (result, io, argv) => {
+      if (!result?.success) return die(result, io, argv);
+      io.log(result.reconnected ? `Reloaded ${result.id}${result.project ? ` (${result.project})` : ''}` : `Reload sent to ${result.id}, but it hasn't reconnected yet.`);
+    },
+  },
+  'close-instance': {
+    description: 'Close an instance you opened (wf open) for temporary work and wait for it to disconnect: [--force].',
+    anyProject: true,
+    close: true,
+    build: ({ flags, positionals }) => {
+      if (positionals.length) throw new Error('wf close-instance takes no positional arguments; pick the instance with --instance.');
+      return { name: 'closeInstance', params: { force: !!flags.force } };
+    },
+    format: (result, io, argv) => {
+      if (!result?.success) return die(result, io, argv);
+      io.log(result.disconnected ? `Closed ${result.id}` : `Close sent to ${result.id}, but it's still connected.`);
+    },
+  },
   'read-html': {
     description: 'Print the current page HTML snapshot with data-htmlsnap attributes.',
     build: () => ({ name: 'readHtml' }),
@@ -270,9 +296,10 @@ let subcommands = {
     build: ({ flags, positionals }) => {
       let oldVal = flags.old || positionals.shift();
       if (!oldVal) throw new Error('Specify --old "old class names".');
-      let newVal = flags.new || positionals.shift();
-      if (!newVal) throw new Error('Specify --new "new class names".');
-      return { name: 'replaceCssClasses', params: { old: oldVal, cls: newVal, cur: flags.cur || 'master' } };
+      let newVal = flags.new ?? positionals.shift();
+      if (newVal == null || newVal === 'true') throw new Error('Specify --new "new class names" (--new "" only removes).');
+      // requireOld: every target must have all the --old classes, or nothing changes.
+      return { name: 'replaceCssClasses', params: { old: oldVal, cls: newVal, cur: flags.cur || 'master', requireOld: true } };
     },
     format: formatSelectionResult,
   },
@@ -620,7 +647,8 @@ function parseFlags(args) {
       let key = arg.slice(2);
       if (!key) throw new Error(`Invalid flag usage: ${arg}`);
       let next = args[i + 1];
-      if (next && !next.startsWith('--')) {
+      // An empty value (--new "") is still a value, not a boolean flag.
+      if (next !== undefined && !next.startsWith('--')) {
         assignFlag(flags, key, next);
         i++;
       } else {

@@ -1990,12 +1990,24 @@ let actions = window.actions = {
       },
       required: ['cls'],
     },
-    handler: async ({ cur = 'master', old, cls } = {}) => {
+    // requireOld (the wf CLI's replace semantics): every target must have all the old classes (with a
+    // regex, at least one match), or nothing changes. Without it, cls is added everywhere, which
+    // internal callers like the color-conflict code rely on.
+    handler: async ({ cur = 'master', old, cls, requireOld = false } = {}) => {
       if (old?.startsWith?.('wfregexp:')) old = new RegExp(old.slice('wfregexp:'.length + 1, -1));
-      if (state.collab.uid !== 'master') return state.collab.rtc.send({ type: 'cmd', k: 'replaceCssClasses', cur, old: old instanceof RegExp ? `wfregexp:${old}` : old, cls });
+      if (state.collab.uid !== 'master') return state.collab.rtc.send({ type: 'cmd', k: 'replaceCssClasses', cur, old: old instanceof RegExp ? `wfregexp:${old}` : old, cls, requireOld });
       let frame = state.designer.target;
       let targets = frame.cursors[cur].map(x => frame.map.get(x)).filter(Boolean);
       if (!targets.length) return;
+      if (requireOld) {
+        let problems = targets.map(el => {
+          let id = frame.map.getKey(el);
+          if (old instanceof RegExp) return [...el.classList].some(c => old.test(c)) ? null : `${id}: no class matches ${old}`;
+          let missing = (Array.isArray(old) ? old : String(old || '').split(/\s+/)).filter(c => c && !el.classList.contains(c));
+          return missing.length ? `${id}: missing ${missing.join(' ')}` : null;
+        }).filter(Boolean);
+        if (problems.length) return { success: false, error: `Nothing changed: not every target has all the --old classes.\n- ${problems.join('\n- ')}` };
+      }
       if (Array.isArray(cls)) cls = cls.join(' ');
       if (typeof cls === 'string') cls = cls.trim();
       let tokens = [];

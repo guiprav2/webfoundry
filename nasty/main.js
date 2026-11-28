@@ -43,7 +43,7 @@ function clampDim(value, fallback) {
 const baked = loadJson(join(appRoot, 'nasty-window.json')) || {};
 
 // Export theme: a forced theme activates its platform's OS variant whatever the
-// host is (Adwaita → lin:adw-*, Kendo UI → win:win-*, Beer → android:and-*);
+// host is (Adwaita → lin:adw-*, Kendo UI → win:win-*, Beer → and:and-*);
 // system leaves Nasty's auto-detected OS; none renders like the web preview
 // (native:/desktop:/mobile: only). Older bundles baked a systemTheme boolean.
 // Namespace import so runtimes without setTailwindOsKind still boot.

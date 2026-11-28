@@ -15,14 +15,15 @@ const DEFAULTS = {
 
 // Theme per target (at most one): a forced theme renders its platform's variant
 // whatever the build runs on (adwaita → lin:adw-*, kendo → win:win-*, beer →
-// android:and-*); system follows the host OS; none renders like the web preview.
+// and:and-*); system follows the host OS; none (Web) renders like the web preview.
 const THEMES = [
-  { id: 'adwaita', label: 'Use Adwaita' },
-  { id: 'kendo', label: 'Use Kendo UI' },
-  { id: 'beer', label: 'Use Beer' },
-  { id: 'system', label: 'Use system theme' },
+  { id: 'none', label: 'Web', title: 'Like the web preview: no platform theme, only native:/desktop:/mobile: styles' },
+  { id: 'system', label: 'System', title: 'Follow the device OS (lin:/win:/and: variants)' },
+  { id: 'adwaita', label: 'Adwaita', title: 'GNOME Adwaita (lin:adw-*) on any platform' },
+  { id: 'beer', label: 'Beer', title: 'Android Material Design 3 (and:and-*) on any platform' },
+  { id: 'kendo', label: 'Kendo', title: 'Windows Fluent 2 (win:win-*) on any platform' },
 ];
-const THEME_IDS = new Set([...THEMES.map(t => t.id), 'none']);
+const THEME_IDS = new Set(THEMES.map(t => t.id));
 const THEME_DEFAULTS = { 'linux-x64': 'system', 'win-x64': 'system', 'android-arm64': 'system' };
 
 // Older configs saved a per-target "Use system theme" boolean.

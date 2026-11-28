@@ -140,6 +140,10 @@ export default class Projects {
           if (target.endsWith('/wf.config.js')) target = 'wf.config.js';
           await save(target, new Blob([text], { type: mimeLookup(x) }));
         }));
+        // The stock Webfoundry logo, so native exports have a real launcher and window icon from the start.
+        await Promise.all([['webfoundry/icon.png', 'icons/icon.png'], ['webfoundry/icon-256.png', 'icons/icon-256.png']].map(async ([src, dest]) => {
+          await save(dest, new Blob([await (await fetch(src)).arrayBuffer()], { type: 'image/png' }));
+        }));
         // Written inline: hosts like Netlify consume _redirects instead of serving it, so it can't be fetched.
         await save('_redirects', new Blob([PROJECT_REDIRECTS], { type: 'text/plain' }));
         await save('pages/index.html', new Blob([defaultHtml()], { type: 'text/html' }));

@@ -983,7 +983,7 @@
                   class="w-full text-left rounded px-3 py-2 border border-transparent bg-[#121d2b] hover:bg-[#1a2a40] outline-none text-sm"
                   wf-map="t of this.targets"
                   wf-onclick="this.select(t.id)"
-                  wf-class="{{this.target === t.id &amp;&amp; 'border-[#2a9df4] bg-[#0b1521]'}} {{!t.available &amp;&amp; 'opacity-40'}}"
+                  wf-class="{{replaces bg-[#121d2b]: this.target === t.id ? 'bg-[#0071b2] text-white' : 'bg-[#121d2b]'}} {{replaces hover:bg-[#1a2a40]: this.target === t.id ? 'hover:bg-[#008ad9]' : 'hover:bg-[#1a2a40]'}} {{!t.available &amp;&amp; 'opacity-40'}}"
                   value=""
                 >
                   {{t.label}}
@@ -1110,40 +1110,14 @@
                 >
                   <button
                     type="button"
-                    title="GNOME Adwaita (lin:adw-*) on any platform"
                     class="rounded-full px-3 py-1 text-xs border outline-none transition-colors border-white/15 text-neutral-300 hover:bg-[#121d2b]"
-                    wf-class="{{replaces border-white/15 text-neutral-300 hover:bg-[#121d2b]: this.theme === 'adwaita' ? 'border-[#0071b2] bg-[#0071b2] text-white hover:bg-[#008ad9]' : 'border-white/15 text-neutral-300 hover:bg-[#121d2b]'}}"
-                    wf-onclick="this.toggleTheme('adwaita')"
+                    wf-map="t of this.themes"
+                    wf-title="t.title"
+                    wf-class="{{replaces border-white/15 text-neutral-300 hover:bg-[#121d2b]: this.theme === t.id ? 'border-[#0071b2] bg-[#0071b2] text-white hover:bg-[#008ad9]' : 'border-white/15 text-neutral-300 hover:bg-[#121d2b]'}}"
+                    wf-onclick="this.toggleTheme(t.id)"
                     value=""
                   >
-                    Use Adwaita</button
-                  ><button
-                    type="button"
-                    title="Windows Fluent 2 (win:win-*) on any platform"
-                    class="rounded-full px-3 py-1 text-xs border outline-none transition-colors border-white/15 text-neutral-300 hover:bg-[#121d2b]"
-                    wf-class="{{replaces border-white/15 text-neutral-300 hover:bg-[#121d2b]: this.theme === 'kendo' ? 'border-[#0071b2] bg-[#0071b2] text-white hover:bg-[#008ad9]' : 'border-white/15 text-neutral-300 hover:bg-[#121d2b]'}}"
-                    wf-onclick="this.toggleTheme('kendo')"
-                    value=""
-                  >
-                    Use Kendo UI</button
-                  ><button
-                    type="button"
-                    title="Android Material Design 3 (android:and-*) on any platform"
-                    class="rounded-full px-3 py-1 text-xs border outline-none transition-colors border-white/15 text-neutral-300 hover:bg-[#121d2b]"
-                    wf-class="{{replaces border-white/15 text-neutral-300 hover:bg-[#121d2b]: this.theme === 'beer' ? 'border-[#0071b2] bg-[#0071b2] text-white hover:bg-[#008ad9]' : 'border-white/15 text-neutral-300 hover:bg-[#121d2b]'}}"
-                    wf-onclick="this.toggleTheme('beer')"
-                    value=""
-                  >
-                    Use Beer</button
-                  ><button
-                    type="button"
-                    title="Follow the device OS (lin:/win:/android: variants)"
-                    class="rounded-full px-3 py-1 text-xs border outline-none transition-colors border-white/15 text-neutral-300 hover:bg-[#121d2b]"
-                    wf-class="{{replaces border-white/15 text-neutral-300 hover:bg-[#121d2b]: this.theme === 'system' ? 'border-[#0071b2] bg-[#0071b2] text-white hover:bg-[#008ad9]' : 'border-white/15 text-neutral-300 hover:bg-[#121d2b]'}}"
-                    wf-onclick="this.toggleTheme('system')"
-                    value=""
-                  >
-                    Use system theme
+                    {{t.label}}
                   </button>
                 </div>
               </div>

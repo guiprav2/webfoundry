@@ -175,7 +175,7 @@ export default class Designer {
       if (!doc) return false;
       for (let el of doc.querySelectorAll('[class]')) {
         for (let cls of el.classList) {
-          if (/(?:^|:)(?:native|desktop|mobile|win|lin|mac|android):/.test(cls)) return true;
+          if (/(?:^|:)(?:native|desktop|mobile|win|lin|mac|and):/.test(cls)) return true;
         }
       }
       return false;

@@ -65,22 +65,22 @@ export let fixtures = [
   },
   {
     name: 'material-android',
-    description: 'Material (android:and-*) controls, Nasty forced to the Beer theme; browser with Android preview.',
+    description: 'Material (and:and-*) controls, Nasty forced to the Beer theme; browser with Android preview.',
     theme: 'beer',
     browserAttrs: ['wf-native-preview', 'wf-mobile-preview', 'wf-android-preview'],
-    root: `<div class="flex flex-col gap-4 p-6 android:and-body" ${capture}>
-  <h3 class="android:and-h3">Material</h3>
+    root: `<div class="flex flex-col gap-4 p-6 and:and-body" ${capture}>
+  <h3 class="and:and-h3">Material</h3>
   <div class="flex flex-wrap gap-2">
-    <button class="android:and-button">Filled</button>
-    <button class="android:and-button android:and-border">Outlined</button>
-    <button class="android:and-button android:and-secondary-container">Tonal</button>
-    <button class="android:and-button android:and-circle"><i class="android:and-i">add</i></button>
+    <button class="and:and-button">Filled</button>
+    <button class="and:and-button and:and-border">Outlined</button>
+    <button class="and:and-button and:and-secondary-container">Tonal</button>
+    <button class="and:and-button and:and-circle"><i class="and:and-i">add</i></button>
   </div>
-  <article class="android:and-article">
-    <h5 class="android:and-h5">Card</h5>
+  <article class="and:and-article">
+    <h5 class="and:and-h5">Card</h5>
     <p>Body text in an and-article.</p>
   </article>
-  <span class="android:and-chip">Chip</span>
+  <span class="and:and-chip">Chip</span>
 </div>`,
   },
   {

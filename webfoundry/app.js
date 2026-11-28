@@ -596,6 +596,13 @@ function compile(root) {
       d.el(x, { alt: () => wfeval(x, expr) });
     }
 
+    if (x.getAttribute('wf-title')) {
+      let expr = x.getAttribute('wf-title');
+      x.removeAttribute('wf-title');
+      x.removeAttribute('title');
+      d.el(x, { title: () => wfeval(x, expr) });
+    }
+
     if (x.getAttribute?.('src')?.startsWith?.('../')) {
       x.src = x.getAttribute('src').slice(3);
     }

@@ -134,7 +134,7 @@ window.wfProjectUrl ??= path => {
     nativeVariant.textContent = '@custom-variant native (&:is(html:where([wf-native-preview]) *));\n';
     document.head.append(nativeVariant);
 
-    // desktop:/mobile: and the OS variants win:/lin:/mac:/android: follow the same
+    // desktop:/mobile: and the OS variants win:/lin:/mac:/and: follow the same
     // html preview attributes (IDE Platform Preview); Nasty resolves them natively.
     // Each is a condition on the element itself so variants stack (lin:mobile:…).
     if (!document.querySelector('style.wf-platform-variants')) {
@@ -148,7 +148,7 @@ window.wfProjectUrl ??= path => {
         '@custom-variant win (&:is(html[wf-win-preview] *));',
         '@custom-variant lin (&:is(html[wf-lin-preview] *));',
         '@custom-variant mac (&:is(html[wf-mac-preview] *));',
-        '@custom-variant android (&:is(html[wf-android-preview] *));',
+        '@custom-variant and (&:is(html[wf-android-preview] *));',
         '',
       ].join('\n');
       document.head.append(platformVariants);
@@ -157,7 +157,7 @@ window.wfProjectUrl ??= path => {
     // Theme utilities as Tailwind @utility blocks, so every variant composes:
     // adw-* (GNOME Adwaita, from adwaita-web), and-* (Android Material Design 3, from
     // Beer CSS) and win-* (Windows Fluent 2, from the Kendo UI Fluent theme) — e.g.
-    // lin:adw-button, android:mobile:and-button, win:win-button.
+    // lin:adw-button, and:mobile:and-button, win:win-button.
     // Each theme is large, so it loads only once the page uses its prefix
     // (checked now and on DOM changes, like the icon CSS below).
     let themes = { adw: 'adwaita', and: 'material', win: 'fluent' };

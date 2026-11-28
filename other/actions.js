@@ -99,7 +99,7 @@ let SHELL_COMMAND_GROUPS = [
       { syntax: 'isPlatformPreview', description: 'IDE platform preview form factor: off, desktop, or mobile (native:*/desktop:*/mobile:* in the designer).', tool: 'isPlatformPreview' },
       { syntax: 'setPlatformPreview off|desktop|mobile', description: 'Set IDE platform preview form factor for native:*/desktop:*/mobile:* utilities.', tool: 'setPlatformPreview', args: [{ name: 'mode', description: 'off, desktop, or mobile' }] },
       { syntax: 'isPlatformOs', description: 'IDE platform preview OS: web, win, lin, mac, or android.', tool: 'isPlatformOs' },
-      { syntax: 'setPlatformOs web|win|lin|mac|android', description: 'Set IDE platform preview OS for win:*/lin:*/mac:*/android:* utilities (web = plain browser).', tool: 'setPlatformOs', args: [{ name: 'os', description: 'web, win, lin, mac, or android' }] },
+      { syntax: 'setPlatformOs web|win|lin|mac|android', description: 'Set IDE platform preview OS for win:*/lin:*/mac:*/and:* utilities (web = plain browser).', tool: 'setPlatformOs', args: [{ name: 'os', description: 'web, win, lin, mac, or android' }] },
       { syntax: 'isPagePreview', description: 'Current page mode: preview (page runs live) or edit (visual editor).', tool: 'isPagePreview' },
       { syntax: 'setPagePreview preview|edit|toggle', description: 'Switch the open page between preview and edit modes.', tool: 'setPagePreview', args: [{ name: 'mode', description: 'preview, edit, or toggle' }] },
       { syntax: 'getProjectTitle', description: 'Current project title.', tool: 'getProjectTitle' },
@@ -2458,7 +2458,7 @@ let actions = window.actions = {
   },
 
   isPlatformOs: {
-    description: `Returns the IDE platform preview OS (web | win | lin | mac | android) for win:*/lin:*/mac:*/android:* utilities`,
+    description: `Returns the IDE platform preview OS (web | win | lin | mac | android) for win:*/lin:*/mac:*/and:* utilities`,
     parameters: { type: 'object', properties: {} },
     handler: async () => ({ success: true, os: state.designer.platformOs }),
   },

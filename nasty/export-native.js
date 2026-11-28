@@ -91,7 +91,7 @@ async function buildOverlayFiles(project, opts = {}) {
     );
   }
 
-  // Optional branding: project icons/, else IDE favicon.ico as icons/icon.png bytes.
+  // Optional branding: project icons/, else the stock Webfoundry logo (webfoundry/icon.png).
   await ensureOverlayIcons(project, files);
 
   // Vendor Google Fonts the project's own pages/components/controllers reference
@@ -189,27 +189,15 @@ async function ensureOverlayGfonts(files, sources = files) {
 }
 
 async function ensureOverlayIcons(project, files) {
-  const hasIcon = Object.keys(files).some(p => p === 'icons/icon.png' || p === 'icons/icon-256.png');
-  if (hasIcon) return;
-  for (const candidate of ['icons/icon.png', 'favicon.ico', '../favicon.ico']) {
-    // project favicon
-    if (candidate === '../favicon.ico') continue;
-    if (files[candidate]) {
-      if (candidate !== 'icons/icon.png') files['icons/icon.png'] = files[candidate];
-      return;
+  if (files['icons/icon.png'] || files['icons/icon-256.png']) return;
+  // No project icons: use the stock Webfoundry logo (new projects are seeded with it too).
+  for (const name of ['icon.png', 'icon-256.png']) {
+    try {
+      const res = await fetch(new URL(`../webfoundry/${name}`, import.meta.url));
+      if (res.ok) files[`icons/${name}`] = new Uint8Array(await res.arrayBuffer());
+    } catch {
+      // optional
     }
-  }
-  if (files['favicon.ico']) {
-    files['icons/icon.png'] = files['favicon.ico'];
-    return;
-  }
-  try {
-    const res = await fetch(new URL('../favicon.ico', import.meta.url));
-    if (res.ok) {
-      files['icons/icon.png'] = new Uint8Array(await res.arrayBuffer());
-    }
-  } catch {
-    // optional
   }
 }
 
@@ -287,6 +275,109 @@ export async function exportLinuxAppImage(project, opts = {}) {
   return appendOverlay(runtimeBlob, tarGz);
 }
 
+// Android identity. The runtime APK is generic (package org.nasty.runtime, label "Nasty Runtime",
+// stock launcher icon); each export rewrites the package and label in the binary manifest and redraws
+// res/mipmap-*/ic_launcher.png from the project's icons (same sources as Nasty's bundler).
+const ANDROID_RUNTIME_PACKAGE = 'org.nasty.runtime';
+const ANDROID_RUNTIME_LABEL = 'Nasty Runtime';
+const ANDROID_ICON_SIZES = { mdpi: 48, hdpi: 72, xhdpi: 96, xxhdpi: 144, xxxhdpi: 192 };
+const ANDROID_ICON_SOURCES = ['icons/android/ic_launcher.png', 'icons/android/icon.png', 'icons/icon.png', 'icons/icon-256.png'];
+
+/** Application id for a project: app.webfoundry.<name>, each segment starting with a letter. */
+export function androidApplicationId(name) {
+  let slug = String(name || 'app').toLowerCase().replace(/[^a-z0-9_]+/g, '_').replace(/^_+|_+$/g, '') || 'app';
+  if (!/^[a-z]/.test(slug)) slug = `app_${slug}`;
+  return `app.webfoundry.${slug}`.slice(0, 120);
+}
+
+function projectTitle(files) {
+  let html = files['index.html'] && new TextDecoder().decode(files['index.html']);
+  let title = html?.match(/<title>([^<]*)<\/title>/i)?.[1]?.trim();
+  if (!title) return null;
+  let el = document.createElement('textarea');
+  el.innerHTML = title; // decode entities
+  return el.value.trim() || null;
+}
+
+// Replaces whole strings in a binary XML (AXML) file's string pool. Attributes refer to strings by
+// index, so swapping a string's contents in place renames every use of it.
+function rewriteAxmlStrings(bytes, replacements) {
+  let dv = new DataView(bytes.buffer, bytes.byteOffset, bytes.byteLength);
+  if (dv.getUint16(0, true) !== 0x0003) throw new Error('AndroidManifest.xml is not binary XML.');
+  let pool = dv.getUint16(2, true);
+  if (dv.getUint16(pool, true) !== 0x0001) throw new Error('AndroidManifest.xml has no string pool.');
+  let headerSize = dv.getUint16(pool + 2, true);
+  let poolSize = dv.getUint32(pool + 4, true);
+  let count = dv.getUint32(pool + 8, true);
+  let styleCount = dv.getUint32(pool + 12, true);
+  let flags = dv.getUint32(pool + 16, true);
+  let stringsStart = dv.getUint32(pool + 20, true);
+  if (styleCount) throw new Error('AndroidManifest.xml has styled strings.');
+  let utf8 = !!(flags & 0x100);
+  let len8 = off => bytes[off] & 0x80 ? [((bytes[off] & 0x7f) << 8) | bytes[off + 1], 2] : [bytes[off], 1];
+  let len16 = off => { let v = dv.getUint16(off, true); return v & 0x8000 ? [((v & 0x7fff) << 16) | dv.getUint16(off + 2, true), 4] : [v, 2] };
+  let strings = [];
+  for (let i = 0; i < count; i++) {
+    let off = pool + stringsStart + dv.getUint32(pool + headerSize + i * 4, true);
+    if (utf8) {
+      let [, n1] = len8(off);
+      let [blen, n2] = len8(off + n1);
+      strings.push(new TextDecoder().decode(bytes.subarray(off + n1 + n2, off + n1 + n2 + blen)));
+    } else {
+      let [clen, n] = len16(off);
+      strings.push(String.fromCharCode(...Array.from({ length: clen }, (_, j) => dv.getUint16(off + n + j * 2, true))));
+    }
+  }
+  let changed = false;
+  strings = strings.map(x => Object.hasOwn(replacements, x) ? (changed = true, replacements[x]) : x);
+  if (!changed) return bytes;
+  let enc8 = n => n < 0x80 ? [n] : [0x80 | (n >> 8), n & 0xff];
+  let enc16 = n => n < 0x8000 ? [n] : [0x8000 | (n >> 16), n & 0xffff];
+  let data = [], offsets = [];
+  for (let x of strings) {
+    offsets.push(data.length);
+    if (utf8) {
+      let b = new TextEncoder().encode(x);
+      data.push(...enc8(x.length), ...enc8(b.length), ...b, 0);
+    } else {
+      for (let u of [...enc16(x.length), ...Array.from(x, (_, j) => x.charCodeAt(j)), 0]) data.push(u & 0xff, u >> 8);
+    }
+  }
+  while (data.length % 4) data.push(0);
+  let newStart = headerSize + count * 4;
+  let newPool = new Uint8Array(newStart + data.length);
+  newPool.set(bytes.subarray(pool, pool + headerSize));
+  let pdv = new DataView(newPool.buffer);
+  pdv.setUint32(4, newPool.length, true);
+  pdv.setUint32(20, newStart, true);
+  pdv.setUint32(24, 0, true);
+  offsets.forEach((o, i) => pdv.setUint32(headerSize + i * 4, o, true));
+  newPool.set(data, newStart);
+  let rest = bytes.subarray(pool + poolSize);
+  let out = new Uint8Array(pool + newPool.length + rest.length);
+  out.set(bytes.subarray(0, pool));
+  out.set(newPool, pool);
+  out.set(rest, pool + newPool.length);
+  new DataView(out.buffer).setUint32(4, out.length, true);
+  return out;
+}
+
+async function androidLauncherIcons(files) {
+  let src = ANDROID_ICON_SOURCES.map(p => files[p]).find(Boolean);
+  if (!src) return {};
+  let bitmap = await createImageBitmap(new Blob([src]));
+  let out = {};
+  for (let [density, size] of Object.entries(ANDROID_ICON_SIZES)) {
+    let canvas = new OffscreenCanvas(size, size);
+    let ctx = canvas.getContext('2d');
+    ctx.imageSmoothingQuality = 'high';
+    let k = Math.min(size / bitmap.width, size / bitmap.height);
+    ctx.drawImage(bitmap, (size - bitmap.width * k) / 2, (size - bitmap.height * k) / 2, bitmap.width * k, bitmap.height * k);
+    out[density] = new Uint8Array(await (await canvas.convertToBlob({ type: 'image/png' })).arrayBuffer());
+  }
+  return out;
+}
+
 /**
  * Inject project overlay into the hosted android-arm64 runtime APK and resign
  * with opts.signingKey ({ keyPem, certPem }; Files.exportNative passes the project's, see
@@ -319,6 +410,16 @@ export async function exportAndroidApk(project, opts = {}) {
     zip.file(`assets/nasty/${rel}`, bytes);
   }
   zip.file('assets/nasty/entry', 'main.js\n');
+
+  // The app's own identity instead of the runtime's (see androidApplicationId / rewriteAxmlStrings).
+  let label = opts.label || projectTitle(files) || opts.name || 'App';
+  let applicationId = opts.applicationId || androidApplicationId(opts.name || project.split(':')[0]);
+  let manifest = await zip.file('AndroidManifest.xml').async('uint8array');
+  zip.file('AndroidManifest.xml', rewriteAxmlStrings(manifest, { [ANDROID_RUNTIME_PACKAGE]: applicationId, [ANDROID_RUNTIME_LABEL]: label }));
+  for (let [density, png] of Object.entries(await androidLauncherIcons(files))) {
+    let path = `res/mipmap-${density}-v4/ic_launcher.png`;
+    if (zip.file(path)) zip.file(path, png); // Runtimes before the launcher icon resource have none.
+  }
 
   // Regenerate files.list from remaining assets/nasty entries.
   const listed = Object.keys(zip.files)

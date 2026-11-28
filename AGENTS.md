@@ -25,7 +25,7 @@ This guide explains how **projects inside Webfoundry** are structured and how to
 * When special editing DOM/HTML tools are available, prefer surgical changes like a visual editor user would do instead of selecting the root and changing its entire HTML: Select the inner elements that need replacement and either change their HTMLs one by one or delete them altogether. Change selections and create divs in just the right places before using change HTML on them. When simple class adding/removal/replacement are needed, prefer specialized tools for that instead of change HTML, especially for preparing wrappers for inner content (e.g. setting `flex justify-center items-center` on a container).
 * Event handler attributes are always e.g. wf-onclick="post('ctrl.action')". Not wf-on-click="...", not data-onclick="...", not even native onclick="...".
 * wf-\* attributes only apply where their native equivalents apply. E.g. wf-value is only valid for \<input>, \<textarea>, etc.
-* Before working on how a page looks with `native:` / `desktop:` / `mobile:` / OS (`win:` / `lin:` / `mac:` / `android:`) utilities on Nasty, always `wf set-platform-preview desktop` or `wf set-platform-preview mobile` as appropriate (either mode also activates `native:`), plus `wf set-platform-os <os>` for OS-specific looks. Afterward, leave platform preview on or `wf set-platform-preview off` based on context (see Styling → platform variants).
+* Before working on how a page looks with `native:` / `desktop:` / `mobile:` / OS (`win:` / `lin:` / `mac:` / `and:`) utilities on Nasty, always `wf set-platform-preview desktop` or `wf set-platform-preview mobile` as appropriate (either mode also activates `native:`), plus `wf set-platform-os <os>` for OS-specific looks. Afterward, leave platform preview on or `wf set-platform-preview off` based on context (see Styling → platform variants).
 * Put native-bundle branding under project `icons/` (`icon.png`, `icon-256.png`, optional `icons/android/…`). Do not invent other branding folder names.
 
 ---
@@ -48,7 +48,7 @@ project/
 * **controllers/**: one class per file, default export.
 * **pages/**: HTML entrypoints, can contain bindings (`wf-if`, `wf-map`, `wf-on*`, `{{...}}`). HTML files can't be created in the project root.
 * **media/**: assets referenced from pages or controllers. The media gallery lists only this directory.
-* **icons/**: optional launcher / desktop branding for native export (`icon.png`, `icon-256.png`, `icon.ico` later, `android/` mipmaps). If missing, export falls back to Webfoundry `favicon.ico`.
+* **icons/**: optional launcher / desktop branding for native export (`icon.png`, `icon-256.png`, `icon.ico` later, `android/` mipmaps). If missing, export falls back to the stock Webfoundry logo.
 
 ---
 
@@ -98,6 +98,7 @@ Webfoundry templates support **declarative bindings**:
 ```html
 <input wf-src="state.app.src">
 <input wf-alt="state.app.alt">
+<button wf-title="state.app.tooltip">?</button>
 <input wf-value="state.app.input">
 <input wf-checked="state.app.checked">
 <input wf-disabled="state.app.disabled">
@@ -106,7 +107,7 @@ Webfoundry templates support **declarative bindings**:
 <div wf-innerhtml="state.app.html"></div>
 ```
 
-* These, with `wf-class`, `wf-if`, `wf-map`, `wf-on*`, `wf-component` and `wf-props` below, are all the `wf-*` attributes there are. There's no `wf-style`, `wf-show` or `wf-text`: use `wf-class`, `wf-if` and `{{...}}`.
+* These (`wf-title` sets the tooltip), with `wf-class`, `wf-if`, `wf-map`, `wf-on*`, `wf-component` and `wf-props` below, are all the `wf-*` attributes there are. There's no `wf-style`, `wf-show` or `wf-text`: use `wf-class`, `wf-if` and `{{...}}`.
 * `wf-value` and `wf-checked` write back with `expr = newValue`, so their expression must be assignable.
 * `wf-src` values are project paths such as `'media/logo.png'`, resolved from the project root on any page. A static `src` is relative to the page's own directory: `../media/logo.png` from `pages/`, `../../media/logo.png` from `pages/blog/`.
 
@@ -197,9 +198,9 @@ Webfoundry registers composable Tailwind v4 variants named `native:`, `desktop:`
 
 Use **`native:`** for styles shared by all Nasty hosts. Use **`desktop:`** / **`mobile:`** only for host-specific overrides so you do not duplicate common native styles.
 
-OS variants **`win:`** (Windows), **`lin:`** (Linux), **`mac:`** (macOS), and **`android:`** narrow a style to one OS, e.g. `lin:adw-header-bar`, `android:rounded-none`. The OS is independent of the form factor, so stack them for combinations: `lin:mobile:hidden` (Linux phone), `lin:desktop:flex` (Linux desktop). Android is `android:`, never `lin:`.
+OS variants **`win:`** (Windows), **`lin:`** (Linux), **`mac:`** (macOS), and **`and:`** narrow a style to one OS, e.g. `lin:adw-header-bar`, `and:rounded-none`. The OS is independent of the form factor, so stack them for combinations: `lin:mobile:hidden` (Linux phone), `lin:desktop:flex` (Linux desktop). Android is `and:`, never `lin:`.
 
-**Precedence (same CSS property):** `win:` / `lin:` / `mac:` / `android:` (active OS) beats `desktop:` or `mobile:` (active host), which beats `native:`, which beats bare utilities. Stacked variants (`lin:mobile:…`) beat single ones.
+**Precedence (same CSS property):** `win:` / `lin:` / `mac:` / `and:` (active OS) beats `desktop:` or `mobile:` (active host), which beats `native:`, which beats bare utilities. Stacked variants (`lin:mobile:…`) beat single ones.
 
 **When they apply**
 
@@ -207,7 +208,7 @@ OS variants **`win:`** (Windows), **`lin:`** (Linux), **`mac:`** (macOS), and **
 * **Browser with Desktop Preview on:** `native:` and `desktop:` apply; `mobile:` does not.
 * **Browser with Mobile Preview on:** `native:` and `mobile:` apply; `desktop:` does not.
 * **Browser with an OS selected (Windows / Linux / Android):** `native:`, the selected Desktop or Mobile mode, and that OS's variant apply.
-* **Exported Nasty / native bundle:** `native:` is always on. `desktop:` is on for desktop hosts; `mobile:` is on for Android. `win:` / `lin:` / `mac:` / `android:` follow the OS.
+* **Exported Nasty / native bundle:** `native:` is always on. `desktop:` is on for desktop hosts; `mobile:` is on for Android. `win:` / `lin:` / `mac:` / `and:` follow the OS.
 
 Do not rewrite class lists for preview. Authored markup keeps the tokens; the host decides whether they take effect.
 
@@ -215,7 +216,7 @@ Do not rewrite class lists for preview. Authored markup keeps the tokens; the ho
 
 * A platform radiogroup of icons (**Web**, **Windows**, **Linux**, **Android**) followed by the **Desktop Preview** and **Mobile Preview** toggles.
 * Placement: designer chrome, immediately to the left of the refresh control on the page toolbar (same cluster as refresh / clone / delete).
-* Visibility: the controls appear when the open page’s DOM mirror has at least one class token containing `native:`, `desktop:`, `mobile:`, `win:`, `lin:`, `mac:`, or `android:`.
+* Visibility: the controls appear when the open page’s DOM mirror has at least one class token containing `native:`, `desktop:`, `mobile:`, `win:`, `lin:`, `mac:`, or `and:`.
 * Behavior: two global IDE preferences. `platformOs` (`web` | `win` | `lin` | `mac` | `android`, the radiogroup) and `platformPreview` (`off` | `desktop` | `mobile`, the toggles). Web is the plain browser: selecting it turns Desktop/Mobile off. Selecting an OS turns on Desktop (Mobile for Android) if neither is on; turning Desktop/Mobile off returns to Web. Desktop/Mobile with Web selected is the generic native preview (no OS). Active modes set `wf-native-preview`, `wf-desktop-preview` or `wf-mobile-preview`, and `wf-<os>-preview` on the live preview iframe’s `<html>`. Attributes are runtime-only and are not saved into project HTML.
 
 **CLI (agents)**
@@ -255,8 +256,8 @@ Webfoundry ships the GNOME Adwaita styles from adwaita-web as `adw-*` utility cl
 
 Webfoundry also ships Material Design 3 (from Beer CSS) as `and-*` utilities. Beer styles elements, so every element becomes a class: `and-button`, `and-header`, `and-h1`…`and-h6`, `and-body` (page base: surface background, on-surface text, Material font), plus helpers such as `and-border` (outlined), `and-secondary-container` (tonal), `and-primary-text`, `and-surface`, `and-large`/`and-small`/`and-extra` (sizes), `and-circle`, `and-round`. Dark theme: `and-dark` on `<body>`.
 
-* Scope to Android with `android:` (combine with `mobile:` / `desktop:` as needed): `<button class="android:and-button android:and-border">`.
-* Material modifiers usually have styles of their own, so prefix them too (`android:and-border`, `android:and-large`). A platform-prefixed modifier still counts for compound rules (`and-button` + `and-border`) when its variant is active. This works for `adw-*` markers as well (`lin:adw-flat`).
+* Scope to Android with `and:` (combine with `mobile:` / `desktop:` as needed): `<button class="and:and-button and:and-border">`.
+* Material modifiers usually have styles of their own, so prefix them too (`and:and-border`, `and:and-large`). A platform-prefixed modifier still counts for compound rules (`and-button` + `and-border`) when its variant is active. This works for `adw-*` markers as well (`lin:adw-flat`).
 
 ### Fluent `win-*` classes (Windows)
 
@@ -268,8 +269,9 @@ Webfoundry also ships Windows Fluent 2 (from the Kendo UI Fluent theme) as `win-
 * New projects start with a `webfoundry/nasty.lock` file, which keeps native export off. Native export is in beta: Nasty covers only part of the web platform, and many browser APIs, CSS features and libraries don't work yet, so the way to find out whether a project runs is to export it and try. Export native app offers to delete the lock after a warning. Don't delete it yourself unless the user asks for native export.
 * Targets: **linux-x64** and **android-arm64** (win-x64 later). Android is always listed; export fails clearly if the runtime APK is missing.
 * Linux: AppImage with project overlay. Android: APK signed with the project's own key, generated in the browser on the first Android export and kept there, never in project files (Settings → **Export APK Key** / **Import APK Key** / **Regenerate APK Key**). Phones only accept an update signed with the same key, so tell the user to keep a backup; Play often wants AAB later.
-* Optional project `icons/` for branding; otherwise Webfoundry `favicon.ico` is used.
-* **Theme** pills (one at a time, click again to clear), per target: **Use Adwaita** (`lin:adw-*`), **Use Kendo UI** (`win:win-*`), **Use Beer** (`android:and-*`) force that platform's variant on any build — e.g. Kendo UI on a Linux build; **Use system theme** follows the device OS; none renders like the web preview (`native:` / `desktop:` / `mobile:` only).
+* New projects start with the stock Webfoundry logo in `icons/icon.png` and `icons/icon-256.png`; replace them for your own branding (Android can also use `icons/android/ic_launcher.png`). Without icons, exports use the stock logo.
+* Android apps get their own identity: the launcher label is the project title (`wf set-project-title`), the package is `app.webfoundry.<project-name>`, and the launcher icon comes from `icons/`.
+* **Theme** pills (one at a time, click again to clear), per target: **Use Adwaita** (`lin:adw-*`), **Use Kendo UI** (`win:win-*`), **Use Beer** (`and:and-*`) force that platform's variant on any build — e.g. Kendo UI on a Linux build; **Use system theme** follows the device OS; none renders like the web preview (`native:` / `desktop:` / `mobile:` only).
 * Android dialog shows **orientation** (`auto` | `portrait` | `landscape`) and hides desktop window chrome options.
 
 ### Native apps only: `window` and bare globals
@@ -416,7 +418,7 @@ The `wf` command talks to the local Companion server, which forwards to the Webf
 * `wf toggle-hidden`
 * `wf is-platform-preview` – print `off` / `desktop` / `mobile` for IDE platform preview
 * `wf set-platform-preview off|desktop|mobile` – set platform preview form factor (enable before working on `native:` / `desktop:` / `mobile:` looks; either on-mode also activates `native:`; restore or leave on based on context afterward)
-* `wf is-platform-os` / `wf set-platform-os web|win|lin|mac|android` – read/set the previewed OS for `win:` / `lin:` / `mac:` / `android:` looks
+* `wf is-platform-os` / `wf set-platform-os web|win|lin|mac|android` – read/set the previewed OS for `win:` / `lin:` / `mac:` / `and:` looks
 * `wf is-page-preview` – print the open page's mode: `preview` (the page runs live, as users see it) or `edit` (visual editor)
 * `wf set-page-preview preview|edit|toggle` – switch the open page between preview and edit modes (same as the editor's Preview button)
 * `wf get-project-title` / `wf set-project-title "My App"` – read/set the project title (same as Project Title in Settings; stored in `index.html`)

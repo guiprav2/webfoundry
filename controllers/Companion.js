@@ -54,8 +54,14 @@ export default class Companion {
         client.events.once('error', () => null); // prevent uncaught error
         setTimeout(() => pres(false), 2000);
       });
-      if (!ok) { client.dispose(); return next() }
+      if (!ok) {
+        client.dispose();
+        this.state.failed = true;
+        await watchLna(this.state);
+        return next();
+      }
       if (this.state.client) return; // race
+      this.state.failed = false;
       this.state.client = client;
       client.events.on('message', async ev => await post('companion.message', ev));
       client.events.on('close', async () => {
@@ -122,6 +128,28 @@ export default class Companion {
     },
   };
 };
+
+// Chrome's Local Network Access blocks a public site (www.webfoundry.app) from reaching ws://localhost
+// until the user allows it; a denied or dismissed prompt just looks like a Companion that isn't running.
+// Keep st.lna at the permission state ('prompt' | 'granted' | 'denied', or null where unsupported) and
+// retry right away once the user allows it in Site settings.
+async function watchLna(st) {
+  if (st.lnaStatus !== undefined) return;
+  st.lnaStatus = null;
+  for (let name of ['local-network-access', 'loopback-network']) {
+    try {
+      st.lnaStatus = await navigator.permissions.query({ name });
+      break;
+    } catch {}
+  }
+  if (!st.lnaStatus) return st.lna = null;
+  st.lna = st.lnaStatus.state;
+  st.lnaStatus.addEventListener('change', () => {
+    st.lna = st.lnaStatus.state;
+    d.update();
+    if (st.lna === 'granted' && !st.client) post('companion.poll');
+  });
+}
 
 function createClient(key, opt = {}) {
   opt.endpoint ??= 'ws://localhost:8845';

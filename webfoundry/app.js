@@ -527,24 +527,21 @@ function compile(root) {
     let wfClassNames = x.getAttribute('wf-class') || '';
     if (wfClassNames && re3.test(wfClassNames)) {
       x.removeAttribute('wf-class');
-      let replacedClassNames = new Set();
-      d.el(x, {
-        class: wfClassNames
-          .split(re3)
-          .filter(y => y.trim())
-          .map(y => {
-            y = y.slice(2, -2);
-            if (y.startsWith('replaces ')) {
-              let [, replaces, expr] = /^replaces (.+?): (.+)$/.exec(y);
-              replacedClassNames.add(...replaces.split(/\s+/g));
-              return () => wfeval(x, expr);
-            }
-            return () => wfeval(x, y);
-          }),
-      });
-      for (let y of replacedClassNames) {
-        x.classList.remove(y);
+      let getters = [];
+      for (let y of wfClassNames.split(re3).filter(y => y.trim())) {
+        y = y.slice(2, -2).trim();
+        // {{replaces a b: expr}} drops the static classes a and b, then binds expr.
+        let m = /^replaces\s+([^:]*?(?:\S:\S[^:]*?)*):\s+([\s\S]+)$/.exec(y);
+        if (m) {
+          // Strip them before binding: the class binding only adds what changed since its last
+          // value, so stripping afterwards could remove a class the expression just added (an else
+          // branch restoring the default) and it would never come back.
+          for (let c of m[1].split(/\s+/).filter(Boolean)) x.classList.remove(c);
+          y = m[2];
+        }
+        getters.push(() => wfeval(x, y));
       }
+      d.el(x, { class: getters });
     }
 
     if (x.getAttribute('wf-value')) {

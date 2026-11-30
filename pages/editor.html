@@ -226,7 +226,7 @@
                 wf-if="state.designer.selSize"
                 >{{state.designer.selSize}}</span
               ><button
-                class="FollowAgentsBtn shrink-0 self-center h-7 px-2.5 rounded flex items-center gap-1.5 text-xs whitespace-nowrap outline-none border border-white/15 text-neutral-300 hover:bg-white/10 transition-colors"
+                class="FollowAgentsBtn shrink-0 self-center h-7 px-2.5 rounded flex items-center gap-1.5 text-xs whitespace-nowrap outline-none border border-white/15 text-neutral-300 transition-colors hover:bg-[#0071b2] hover:text-white"
                 wf-class="{{state.designer.followAgents &amp;&amp; 'bg-[#0071b2] border-[#0071b2] text-white hover:bg-[#008ad9]'}}"
                 wf-onclick="post('designer.toggleFollowAgents')"
                 title="While on, the canvas scrolls to what agents select whenever you have no selection of your own (shortcut: f)"
@@ -3683,6 +3683,22 @@
                     ></div>
                   </div>
                 </label>
+                <div
+                  class="SettingsPanel-companionHint flex items-start gap-2 mx-3 mb-1 px-3 py-2 rounded bg-black/30 text-sm text-neutral-300"
+                  wf-if="state.settings.opt.companion &amp;&amp; !state.companion.client &amp;&amp; state.companion.failed"
+                >
+                  <i class="nf nf-fa-info_circle mt-0.5 shrink-0 text-amber-400"></i>
+                  <div class="flex-1" wf-if="state.companion.lna === 'denied'">
+                    Your browser is blocking this site from reaching the
+                    Companion. Allow Local network access in Site settings (the
+                    icon left of the address bar), and it will connect.
+                  </div>
+                  <div class="flex-1" wf-if="state.companion.lna !== 'denied'">
+                    Not connected to the Companion. Make sure it's running with
+                    this site's key (Copy companion key below), and if your
+                    browser asks about local network access, allow it.
+                  </div>
+                </div>
 
                 <label
                   class="w-full text-left px-3 py-2 flex justify-between items-center rounded hover:bg-black/50 outline-none cursor-pointer"

@@ -146,7 +146,10 @@ export default class Files {
       for (let x of ['add', 'change', 'rm']) {
         bus.on(`broadcast:files:${x}`, ({ event, path }) => {
           let name = path.split('/')[0];
-          let storage = rprojects.storage(state.projects.list.find(x => x.startsWith(`${name}:`)));
+          // Other tabs broadcast their projects' writes; the landing's demo editor, for one, doesn't list them.
+          let project = state.projects.list.find(x => x.startsWith(`${name}:`));
+          if (!project) return;
+          let storage = rprojects.storage(project);
           if (storage !== 'local') return;
           bus.emit(event.split(':').slice(1).join(':'), { path });
         });

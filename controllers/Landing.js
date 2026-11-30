@@ -14,6 +14,11 @@ let templates = [
     href: `${editorOrigin}editor.html?demo&autoplay&zip=demos/todomvc.zip`,
   },
   {
+    id: 'aina',
+    label: 'Aina (SRS)',
+    href: `${editorOrigin}editor.html?demo&autoplay&zip=demos/aina.zip`,
+  },
+  {
     id: 'self',
     label: 'Webfoundry itself',
     href: `${editorOrigin}editor.html?demo&autoplay&zip=demos/webfoundry.zip`,

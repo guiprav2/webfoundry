@@ -15,7 +15,7 @@ export default class Styles {
         if (!el) continue;
         let attr = el.getAttribute('wf-class');
         if (!attr) continue;
-        let pieces = [...attr.matchAll(/{{[\s\S]*?}}/g)].map(m => m[0]);
+        let pieces = attr.match(/{{(?:[^{}]|{{[^}]*}})*}}/g) || [];
         wfclasses.push(...pieces);
       }
       let list = [...(classes || []), ...wfclasses];

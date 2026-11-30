@@ -12,6 +12,7 @@ let outDir = path.join(root, 'demos');
 let demos = {
   counter: 'https://github.com/guiprav2/counter.git',
   todomvc: 'https://github.com/guiprav2/todomvc.git',
+  aina: 'https://github.com/guiprav2/aina.git',
   webfoundry: 'https://github.com/guiprav2/webfoundry.git',
 };
 // Keep the self demo from nesting the other archives once demos/ is committed.

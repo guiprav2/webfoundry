@@ -73,7 +73,10 @@ self.addEventListener('message', async ev => {
 });
 self.addEventListener('fetch', ev => {
   let url = new URL(ev.request.url);
-  if (ev.request.mode === 'navigate') {
+  // Non-isolated designer/preview frames (Settings → isolate off) navigate to same-origin /files/… and
+  // /preview/… URLs, which only this tab's editor can answer: route them like subresources below.
+  let tabFrame = url.origin === self.location.origin && url.searchParams.get('isolate') == null && /^\/(files|preview)\//.test(url.pathname);
+  if (ev.request.mode === 'navigate' && !tabFrame) {
     ev.respondWith((async () => {
       let cache = await caches.open('webfoundry-pages');
       // Project preview frames (?isolate=…) carry the editor's mode as ?coi=1; remember it for
@@ -142,7 +145,7 @@ self.addEventListener('fetch', ev => {
     return;
   }
   let pathname = url.pathname;
-  if (url.port && pathname.endsWith('.html')) return;
+  if (url.port && pathname.endsWith('.html') && !(tabFrame && ev.request.mode === 'navigate')) return;
   let prefix = null;
   if (pathname.startsWith('/files/')) prefix = '/files/';
   else if (pathname.startsWith('/preview/')) prefix = '/preview/';
@@ -184,7 +187,7 @@ self.addEventListener('fetch', ev => {
         resolve(new Response(data, { status, headers }));
       };
       let client = await self.clients.get(await getTab(tabId));
-      if (!client) return fetch(ev.request);
+      if (!client) { clearTimeout(timeout); return resolve(new Response('Editor tab not found', { status: 503 })); }
       client.postMessage({ type: 'fetch', project, path }, [channel.port2]);
     }).catch(err => new Response(err.message, { status: 503 })));
     return;

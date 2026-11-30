@@ -118,7 +118,7 @@ Webfoundry templates support **declarative bindings**:
 ```
 
 * Each expression must be wrapped in `{{...}}` and returns class names.
-* `{{replaces cls: expr}}` also removes one static class, `cls`, from the element. It's removed whatever `expr` returns, so give the expression an else branch that puts it back: `{{replaces bg-gray-200: on ? 'bg-blue-500' : 'bg-gray-200'}}`.
+* `{{replaces cls1 cls2: expr}}` also removes those static classes from the element. They're removed whatever `expr` returns, so give the expression an else branch that puts them back: `{{replaces bg-gray-200 text-gray-700: on ? 'bg-blue-500 text-white' : 'bg-gray-200 text-gray-700'}}`.
 
 ### Conditional Rendering (`wf-if`)
 

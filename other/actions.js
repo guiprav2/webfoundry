@@ -1904,12 +1904,13 @@ let actions = window.actions = {
             let el = state.map.get(id);
             if (!el) continue;
             let attr = el.getAttribute('wf-class') || '';
-            let existing = attr.length ? attr.split(/}}\s+(?={{)/).map(s => s.trim()).filter(Boolean) : [];
+            let existing = attr.match(/{{(?:[^{}]|{{[^}]*}})*}}/g) || []; // whole {{…}} expressions (split() would drop their closing braces)
+            let norm = x => x.replace(/\s+/g, ' ').trim();
             if (args.apply) {
               for (let y of args.normal) el.classList.add(y);
               if (args.exprs.length) {
                 let added = new Set();
-                for (let e of args.exprs) if (!existing.includes(e)) added.add(e);
+                for (let e of args.exprs) if (!existing.some(x => norm(x) === norm(e))) added.add(e);
                 let joined = existing.concat([...added]).join(' ');
                 el.setAttribute('wf-class', joined.trim());
                 self.__wfExprChanges.set(id, { added, removed: new Set() });
@@ -1918,10 +1919,10 @@ let actions = window.actions = {
               for (let y of args.normal) el.classList.remove(y);
               if (args.exprs.length && el.hasAttribute('wf-class')) {
                 let current = el.getAttribute('wf-class') || '';
-                let parts = current.split(/}}\s+(?={{)/).map(s => s.trim()).filter(Boolean);
+                let parts = current.match(/{{(?:[^{}]|{{[^}]*}})*}}/g) || [];
                 let change = self.__wfExprChanges.get(id);
-                let toRemove = change ? [...change.added] : args.exprs;
-                let next = parts.filter(e => !toRemove.includes(e));
+                let toRemove = (change ? [...change.added] : args.exprs).map(norm);
+                let next = parts.filter(e => !toRemove.includes(norm(e)));
                 el.setAttribute('wf-class', next.join(' '));
                 if (change) change.removed = new Set(toRemove);
               }
@@ -1953,9 +1954,11 @@ let actions = window.actions = {
               for (let y of args.normal) el.classList.remove(y);
               if (args.exprs.length && el.hasAttribute('wf-class')) {
                 let current = el.getAttribute('wf-class') || '';
-                let parts = current.split(/}}\s+(?={{)/).map(s => s.trim()).filter(Boolean);
+                let parts = current.match(/{{(?:[^{}]|{{[^}]*}})*}}/g) || [];
+                let norm = x => x.replace(/\s+/g, ' ').trim();
+                let wanted = args.exprs.map(norm);
                 let removed = new Set(), remaining = [];
-                for (let p of parts) if (args.exprs.includes(p)) removed.add(p); else remaining.push(p);
+                for (let p of parts) if (wanted.includes(norm(p))) removed.add(p); else remaining.push(p);
                 el.setAttribute('wf-class', remaining.join(' '));
                 self.__wfExprChanges.set(id, { added: new Set(), removed });
               }
@@ -1964,7 +1967,7 @@ let actions = window.actions = {
               if (args.exprs.length) {
                 let change = self.__wfExprChanges.get(id);
                 let readd = change ? [...change.removed] : args.exprs;
-                let existing = (el.getAttribute('wf-class') || '').split(/}}\s+(?={{)/).map(s => s.trim()).filter(Boolean);
+                let existing = (el.getAttribute('wf-class') || '').match(/{{(?:[^{}]|{{[^}]*}})*}}/g) || [];
                 let joined = existing.concat(readd).join(' ');
                 el.setAttribute('wf-class', joined.trim());
               }
@@ -1999,71 +2002,75 @@ let actions = window.actions = {
       let frame = state.designer.target;
       let targets = frame.cursors[cur].map(x => frame.map.get(x)).filter(Boolean);
       if (!targets.length) return;
+      // Class lists mix plain classes with {{…}} wf-class expressions; split both sides the same way.
+      let split = x => {
+        let tokens = String((Array.isArray(x) ? x.join(' ') : x) || '').trim().match(/{{(?:[^{}]|{{[^}]*}})*}}|[^\s]+/g) || [];
+        let isExpr = c => c.startsWith('{{') && c.endsWith('}}');
+        return { exprs: tokens.filter(isExpr), normal: tokens.filter(c => !isExpr(c)) };
+      };
+      let oldSplit = old instanceof RegExp ? { exprs: [], normal: [] } : split(old);
       if (requireOld) {
         let problems = targets.map(el => {
           let id = frame.map.getKey(el);
           if (old instanceof RegExp) return [...el.classList].some(c => old.test(c)) ? null : `${id}: no class matches ${old}`;
-          let missing = (Array.isArray(old) ? old : String(old || '').split(/\s+/)).filter(c => c && !el.classList.contains(c));
+          let missing = oldSplit.normal.filter(c => !el.classList.contains(c));
           return missing.length ? `${id}: missing ${missing.join(' ')}` : null;
         }).filter(Boolean);
         if (problems.length) return { success: false, error: `Nothing changed: not every target has all the --old classes.\n- ${problems.join('\n- ')}` };
       }
-      if (Array.isArray(cls)) cls = cls.join(' ');
-      if (typeof cls === 'string') cls = cls.trim();
-      let tokens = [];
-      let re = /{{(?:[^{}]|{{[^}]*}})*}}|[^\s]+/g;
-      let m;
-      while (m = re.exec(cls)) tokens.push(m[0]);
-      let exprs = tokens.filter(c => c.startsWith('{{') && c.endsWith('}}'));
-      let normal = tokens.filter(c => !(c.startsWith('{{') && c.endsWith('}}')));
+      let { exprs, normal } = split(cls);
       let clsSet = new Set(normal);
       let targetIds = targets.map(x => frame.map.getKey(x));
-      let removedBy = {};
+      let records = {};
       await post('designer.pushHistory', cur, async apply => {
-        if (apply && !Object.keys(removedBy).length) {
-          removedBy = await ifeval(async ({ args }) => {
+        if (apply && !Object.keys(records).length) {
+          records = await ifeval(async ({ args }) => {
+            let norm = x => x.replace(/\s+/g, ' ').trim();
             let out = {};
             for (let id of args.targets) {
               let el = state.map.get(id);
               if (!el) continue;
               let removed = [];
-              if (args.old?.startsWith?.('wfregexp:')) {
-                let re = new RegExp(args.old.slice('wfregexp:'.length + 1, -1));
+              if (args.oldRegex) {
+                let re = new RegExp(args.oldRegex.slice('wfregexp:'.length + 1, -1));
                 for (let c of [...el.classList]) if (re.test(c)) { el.classList.remove(c); removed.push(c) }
               }
-              else if (args.old) {
-                let olds = Array.isArray(args.old) ? args.old : args.old.split(/\s+/);
-                for (let c of olds) if (el.classList.contains(c)) { el.classList.remove(c); removed.push(c) }
+              for (let c of args.oldNormal) if (el.classList.contains(c)) { el.classList.remove(c); removed.push(c) }
+              let added = args.cls.filter(c => !el.classList.contains(c));
+              for (let c of added) el.classList.add(c);
+              let before = el.getAttribute('wf-class');
+              if (args.oldExprs.length || args.exprs.length) {
+                // Whole {{…}} expressions; the new ones take the place of the first one replaced.
+                let parts = (before || '').match(/{{(?:[^{}]|{{[^}]*}})*}}/g) || [];
+                let olds = args.oldExprs.map(norm);
+                let at = parts.findIndex(x => olds.includes(norm(x)));
+                parts = parts.filter(x => !olds.includes(norm(x)));
+                let fresh = args.exprs.filter(e => !parts.some(x => norm(x) === norm(e)));
+                parts.splice(at < 0 ? parts.length : at, 0, ...fresh);
+                if (parts.length) el.setAttribute('wf-class', parts.join(' '));
+                else el.removeAttribute('wf-class');
               }
-              for (let c of args.cls) el.classList.add(c);
-              if (args.exprs.length) {
-                let current = el.getAttribute('wf-class') || '';
-                let parts = current.split(/}}\s+(?={{)/).map(s => s.trim()).filter(Boolean);
-                let added = new Set();
-                for (let e of args.exprs) if (!parts.includes(e)) added.add(e);
-                el.setAttribute('wf-class', parts.concat([...added]).join(' '));
-              }
-              out[id] = removed;
+              out[id] = { removed, added, before, after: el.getAttribute('wf-class') };
             }
             return out;
-          }, { targets: targetIds, old: typeof old === 'string' ? old : (old instanceof RegExp ? `wfregexp:${old}` : ''), cls: [...clsSet], exprs });
-        } else if (apply) {
-          await ifeval(({ args }) => {
-            for (let id of Object.keys(args.removedBy)) {
-              let el = state.map.get(id);
-              if (!el) continue;
-              for (let c of args.removedBy[id] || []) el.classList.remove(c);
-              for (let c of args.cls) el.classList.add(c);
-            }
-          }, { cls: [...clsSet], removedBy });
+          }, { targets: targetIds, oldRegex: old instanceof RegExp ? `wfregexp:${old}` : '', oldNormal: oldSplit.normal, oldExprs: oldSplit.exprs, cls: [...clsSet], exprs });
         } else {
           await ifeval(({ args }) => {
-            for (let id of Object.keys(args.removedBy)) {
-              let el = state.map.get(id); if (!el) continue;
-              for (let c of args.cls) el.classList.remove(c);
-              for (let c of args.removedBy[id] || []) el.classList.add(c);
+            let setWfClass = (el, v) => v == null ? el.removeAttribute('wf-class') : el.setAttribute('wf-class', v);
+            for (let [id, r] of Object.entries(args.records)) {
+              let el = state.map.get(id);
+              if (!el) continue;
+              if (args.apply) {
+                for (let c of r.removed) el.classList.remove(c);
+                for (let c of r.added) el.classList.add(c);
+                if (r.before !== r.after) setWfClass(el, r.after);
+              } else {
+                for (let c of r.added) el.classList.remove(c);
+                for (let c of r.removed) el.classList.add(c);
+                if (r.before !== r.after) setWfClass(el, r.before);
+              }
             }
-          }, { cls: [...clsSet], removedBy });
+          }, { records, apply });
         }
         await post('collab.sync');
       });

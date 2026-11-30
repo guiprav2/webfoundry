@@ -1,6 +1,9 @@
 {
   "name": "webfoundry56",
   "type": "module",
+  "bin": {
+    "wf": "node other/wf.js"
+  },
   "scripts": {
     "serve": "node other/serve.js"
   },

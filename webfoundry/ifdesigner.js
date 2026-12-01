@@ -1,7 +1,6 @@
 import BiMap from './bimap.js';
 import Boo from 'https://cdn.jsdelivr.net/npm/@camilaprav/boo@1.0.6/+esm';
 import d from './dominant.js';
-import htmlsnap from 'https://cdn.jsdelivr.net/npm/@camilaprav/htmlsnap@0.0.16/+esm';
 import morphdom from 'https://cdn.jsdelivr.net/npm/morphdom@2.7.8/+esm';
 
 // Injected by the Firefox extension into another site (Decoration projects): no page globals,
@@ -214,11 +213,13 @@ function ensurePlatformVariantStyles() {
 function applyPlatformPreview(mode, os = 'web') {
   ensurePlatformVariantStyles();
   let root = document.documentElement;
-  for (let x of ['desktop', 'mobile', 'native', ...PLATFORM_OSES]) root.removeAttribute(`wf-${x}-preview`);
-  if (mode === 'off') return;
-  root.setAttribute('wf-native-preview', '');
-  root.setAttribute(`wf-${mode}-preview`, '');
-  if (PLATFORM_OSES.includes(os)) root.setAttribute(`wf-${os}-preview`, '');
+  let on = new Set(mode === 'off' ? [] : ['native', mode, ...(PLATFORM_OSES.includes(os) ? [os] : [])]);
+  // Only touch attributes that change: this runs on every state message, and each mutation
+  // here would make the page snapshot itself again (see snap).
+  for (let x of ['desktop', 'mobile', 'native', ...PLATFORM_OSES]) {
+    let attr = `wf-${x}-preview`;
+    if (on.has(x) !== root.hasAttribute(attr)) on.has(x) ? root.setAttribute(attr, '') : root.removeAttribute(attr);
+  }
 }
 
 // Legacy values: true (old native preview) and win/lin/mac (OS-as-mode) imply desktop.
@@ -324,7 +325,14 @@ addEventListener('message', async ev => {
 addEventListener('message', async ev => {
   if (ev.data.type !== 'update' || ev.origin !== wforigin) return;
   let doc = new DOMParser().parseFromString(ev.data.html, 'text/html')
-  morphdom(document.head, doc.head, morphKeys(document.head, doc.head));
+  // Snapshots carry empty <style>s (see snap); this page's runtime builds its own, so keep them.
+  let style = n => n.nodeName === 'STYLE';
+  morphdom(document.head, doc.head, {
+    ...morphKeys(document.head, doc.head),
+    onBeforeElUpdated: from => !style(from),
+    onBeforeNodeDiscarded: n => !style(n),
+    onBeforeNodeAdded: n => !style(n) && n,
+  });
   morphdom(document.body.firstElementChild, doc.body.firstElementChild, morphKeys(document.body.firstElementChild, doc.body.firstElementChild));
 });
 addEventListener('message', async ev => {
@@ -404,6 +412,27 @@ async function trackCursors() {
   }
 }
 await trackCursors();
+// What htmlsnap(root, { idtrack: true, map }) did, but returning the clone instead of its HTML, so
+// snap can drop what the editor doesn't need before anything is serialized: each cloned element
+// carries its original's data-htmlsnap ID (its own attribute, else the map's, else a new one), and
+// `map` ends up holding exactly the elements still under `root`.
+function snapshotTree(root, map) {
+  let clone = root.cloneNode(true);
+  let walk = (a, t) => {
+    if (a.nodeType !== Node.ELEMENT_NODE) return;
+    let id = a.getAttribute('data-htmlsnap') || map.getKey(a) || crypto.randomUUID().split('-').at(-1);
+    t.setAttribute('data-htmlsnap', id);
+    map.set(id, a);
+    // Live form values become attributes; data: and very long srcs are dropped (as htmlsnap did).
+    if (t.value || t.value === '') t.setAttribute('value', t.value);
+    if (t.src && (t.src.startsWith('data:') || t.src.length > 512)) t.removeAttribute('src');
+    for (let i = 0; i < a.childNodes.length; i++) walk(a.childNodes[i], t.childNodes[i]);
+  };
+  walk(root, clone);
+  for (let [k, el] of map.forward) if (!root.contains(el)) map.delete(k);
+  return clone;
+}
+
 let snap = () => {
   // htmlsnap reuses a live element's data-htmlsnap attribute as its ID, so a clone that carries its
   // original's would share it. The element the map has for that ID keeps it (else the first one);
@@ -415,9 +444,14 @@ let snap = () => {
     if (seen.has(k) || (owner && owner !== el && owner.isConnected)) el.removeAttribute('data-htmlsnap');
     else seen.add(k);
   }
-  let [snap, map] = htmlsnap(document.documentElement, { idtrack: true, map: state.map });
-  state.map = map;
-  let doc = new DOMParser().parseFromString(snap, 'text/html');
+  let clone = snapshotTree(document.documentElement, state.map);
+  // Head <style>s are all runtime-generated (theme utilities, platform variants, gfont rules,
+  // Tailwind's output): saves rebuild the head, and collab peers' runtimes generate their own.
+  // The theme utilities alone are ~1.6MB, and serializing, posting and mirroring that on every
+  // mutation made selecting crawl. Body <style>s are authored content that saves write back.
+  for (let x of clone.querySelectorAll(':scope > head style')) x.textContent = '';
+  let doc = document.implementation.createHTMLDocument('');
+  doc.replaceChild(doc.adoptNode(clone), doc.documentElement);
   doc.querySelectorAll('.wf-cursor').forEach(x => x.remove());
   // A site's scripts and styles can be huge and the editor's mirror never needs them.
   if (decorating) doc.querySelectorAll('script, style, link, noscript, template, [data-wfd-ui]').forEach(x => x.remove());
@@ -431,8 +465,9 @@ let snap = () => {
     if (props) props = ` wf-props="${props.replace(/&/g, '&amp;').replace(/"/g, '&quot;').replace(/'/g, '&#39;').replace(/</g, '&lt;').replace(/>/g, '&gt;')}"`;
     x.outerHTML = `<${x.tagName.toLowerCase()} data-htmlsnap="${x.getAttribute('data-htmlsnap')}" wf-component="${x.getAttribute('wf-component')}"${props}></${x.tagName.toLowerCase()}>`;
   }
-  if (doc.documentElement.outerHTML === state.snap) return;
-  snap = state.snap = doc.documentElement.outerHTML;
+  let snap = doc.documentElement.outerHTML;
+  if (snap === state.snap) return;
+  state.snap = snap;
   post({ type: 'htmlsnap', snap });
 };
 // Real sites mutate constantly, and each snapshot serializes the whole document.

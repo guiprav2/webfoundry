@@ -109,7 +109,8 @@ export default class Files {
         d.update();
         if (project) {
           await post('files.load');
-          if (!state.app.panel || state.app.panel === 'projects') await post('app.selectPanel', 'files');
+          // Demo mode starts with the sidebar collapsed (see app.init).
+          if (!state.app.demo && (!state.app.panel || state.app.panel === 'projects')) await post('app.selectPanel', 'files');
         }
       }));
       bus.on('files:load:ready', async () => {

@@ -54,6 +54,8 @@ export default class App {
       // Must run after designer.init so Designer is listening when the imported project's index.html gets auto-selected.
       !collab && await post('files.handleGitImportQuery');
       !collab && await post('companion.reopenAfterReload');
+      // Demo mode keeps the sidebar collapsed unless nothing got opened, then offers the Sites/Apps list.
+      this.state.demo && !state.projects?.current && !this.state.panel && await post('app.selectPanel', 'projects');
     },
 
     selectPanel: x => {

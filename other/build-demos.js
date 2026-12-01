@@ -12,6 +12,7 @@ let outDir = path.join(root, 'demos');
 let demos = {
   counter: 'https://github.com/guiprav2/counter.git',
   todomvc: 'https://github.com/guiprav2/todomvc.git',
+  'habit-tracker': 'https://github.com/guiprav2/habit-tracker.git',
   aina: 'https://github.com/guiprav2/aina.git',
   webfoundry: 'https://github.com/guiprav2/webfoundry.git',
 };

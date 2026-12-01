@@ -47,7 +47,7 @@
           For developers who think in Tailwind and build with JavaScript.
           <a
             href="#try"
-            class="text-[#d9ff7a] inline-flex items-center gap-1 hover:underline underline-offset-4"
+            class="text-[#d9ff7a] inline-flex items-center gap-1 hover:underline underline-offset-4 max-md:hidden"
             >Try it live <span aria-hidden="true">↗</span></a
           >
         </span>
@@ -144,7 +144,9 @@
               target="_blank"
               rel="noopener noreferrer"
               >GitHub ↗</a
-            ><a class="text-[#7054ed]" href="#try">Open the editor ↗</a>
+            ><a class="text-[#7054ed] max-md:hidden" href="#try"
+              >Open the editor ↗</a
+            >
           </div>
         </div>
       </header>
@@ -194,11 +196,50 @@
                 JS.
               </p>
               <div
+                class="md:hidden mt-9 w-full max-w-[420px] rounded-3xl border border-[#16171d]/10 bg-white/80 backdrop-blur-sm shadow-[0_12px_30px_rgba(112,84,237,.12)] p-6 flex flex-col items-center gap-3"
+              >
+                <div
+                  class="flex items-center justify-center size-12 rounded-2xl bg-[#7054ed] text-white"
+                >
+                  <svg
+                    viewBox="0 0 24 24"
+                    fill="none"
+                    stroke="currentColor"
+                    stroke-width="1.9"
+                    class="w-6 h-6"
+                    aria-hidden="true"
+                  >
+                    <rect x="3" y="4" width="18" height="12" rx="2"></rect>
+                    <path d="M2 20h20"></path>
+                  </svg>
+                </div>
+                <div
+                  class="text-lg font-extrabold tracking-tight text-[#16171d]"
+                >
+                  Try the editor on a desktop
+                </div>
+                <p class="text-sm leading-relaxed text-[#686570] font-medium">
+                  Webfoundry is built for big screens. Open this page on a
+                  computer and the editor runs right in your browser. No account
+                  needed.
+                </p>
+                <button
+                  class="mt-1 min-h-[48px] w-full rounded-full px-6 py-3 inline-flex justify-center items-center gap-2 bg-[#7054ed] text-white font-bold text-sm shadow-[0_12px_30px_rgba(112,84,237,.27)] active:bg-[#5f43df] transition-colors"
+                  wf-onclick="post('landing.copyLink')"
+                  value=""
+                >
+                  {{state.landing.linkCopied ? 'Link copied' : 'Copy link for later'}}
+                </button>
+                <div class="text-[11px] font-mono text-[#7b7984]">
+                  {{state.landing.editorHost}}
+                </div>
+              </div>
+              <div
                 class="mt-9 flex flex-col sm:flex-row gap-3 w-full sm:w-auto items-stretch justify-center"
               >
                 <a
                   href="#try"
-                  class="min-h-[54px] rounded-full px-7 py-4 inline-flex justify-center items-center gap-3 bg-[#7054ed] text-white shadow-[0_12px_30px_rgba(112,84,237,.27)] hover:bg-[#5f43df] hover:-translate-y-0.5 transition-all font-bold text-sm"
+                  class="min-h-[54px] rounded-full px-7 py-4 inline-flex justify-center items-center gap-3 bg-[#7054ed] text-white shadow-[0_12px_30px_rgba(112,84,237,.27)] hover:bg-[#5f43df] hover:-translate-y-0.5 transition-all font-bold text-sm max-md:hidden"
                   >Try the live editor
                   <span aria-hidden="true" class="text-lg leading-none"
                     >↗</span
@@ -261,7 +302,7 @@
             </div>
 
             <!-- decorative connector copy above interactive product -->
-            <div class="relative mt-16 sm:mt-20" id="try">
+            <div class="relative mt-16 sm:mt-20 max-md:hidden" id="try">
               <div
                 class="flex flex-wrap gap-4 items-end justify-between mb-5 px-1"
               >
@@ -1766,7 +1807,7 @@
                 </p>
                 <a
                   href="#try"
-                  class="mt-9 inline-flex items-center justify-center gap-3 px-8 py-4 rounded-full bg-[#d9ff7a] text-[#16171d] font-extrabold text-sm hover:bg-white transition-colors shadow-xl"
+                  class="mt-9 inline-flex items-center justify-center gap-3 px-8 py-4 rounded-full bg-[#d9ff7a] text-[#16171d] font-extrabold text-sm hover:bg-white transition-colors shadow-xl max-md:hidden"
                   >Start building now <span class="text-lg">↗</span></a
                 >
                 <p class="mt-5 text-[11px] font-mono text-white/50">
@@ -1807,7 +1848,8 @@
                   Product
                 </p>
                 <div class="flex flex-col gap-3 text-[#66616a]">
-                  <a class="hover:text-[#7054ed]" href="#try">Live editor</a
+                  <a class="hover:text-[#7054ed] max-md:hidden" href="#try"
+                    >Live editor</a
                   ><a class="hover:text-[#7054ed]" href="#how">How it works</a
                   ><a class="hover:text-[#7054ed]" href="#collaborate"
                     >Collaboration</a

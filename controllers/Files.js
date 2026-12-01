@@ -560,6 +560,8 @@ export default class Files {
           return;
         }
         if (!project) project = state.projects.list.find(x => x.startsWith(`${projectName}:`));
+        // Cancelled (e.g. Cancel in the "already exists on disk" dialog): drop the import, open nothing.
+        if (!project) return;
         try {
           if (zipQuery) await runZipImportFlow(project, repoUrl);
           else await runGitImportFlow(project, repoUrl, branch);

@@ -14,6 +14,11 @@ let templates = [
     href: `${editorOrigin}editor.html?demo&autoplay&zip=demos/todomvc.zip`,
   },
   {
+    id: 'habit-tracker',
+    label: 'Habit Tracker',
+    href: `${editorOrigin}editor.html?demo&autoplay&zip=demos/habit-tracker.zip`,
+  },
+  {
     id: 'aina',
     label: 'Aina (SRS)',
     href: `${editorOrigin}editor.html?demo&autoplay&zip=demos/aina.zip`,
@@ -25,23 +30,31 @@ let templates = [
   },
 ];
 let defaultTemplate = templates.find(x => x.id === 'counter');
+// The editor is crippled on phones, so the landing hides the live demo below md (see max-md:hidden in
+// pages/index.html). A hidden iframe still loads, so only point it at the editor on wide viewports.
+let wideViewport = window.matchMedia('(min-width: 768px)');
 
 export default class Landing {
   state = {
     templates,
     currentTemplate: defaultTemplate.id,
-    frameSrc: defaultTemplate.href,
+    frameSrc: 'about:blank',
     frameCaption: defaultTemplate.href.replace(editorOrigin, ''),
     editorHost: location.host,
     frameLoaded: false,
     showDemoModal: false,
     mobileMenuOpen: false,
+    linkCopied: false,
     year: new Date().getFullYear(),
   };
 
   actions = {
     init: () => {
       this.setFrameSrc();
+      wideViewport.addEventListener('change', () => {
+        this.setFrameSrc();
+        d.update();
+      });
       document.addEventListener('keydown', ev => {
         if (ev.key === 'Escape' && this.state.showDemoModal) this.actions.closeDemoModal();
       });
@@ -73,6 +86,20 @@ export default class Landing {
       this.state.showDemoModal = false;
       document.body.classList.remove('overflow-hidden');
     },
+    // Phones get the "open on a desktop" card instead of the live editor: copy the site's address for later.
+    copyLink: async () => {
+      try {
+        await navigator.clipboard.writeText(`${location.origin}/`);
+      } catch {
+        return;
+      }
+      this.state.linkCopied = true;
+      clearTimeout(this.linkCopiedTimeout);
+      this.linkCopiedTimeout = setTimeout(() => {
+        this.state.linkCopied = false;
+        d.update();
+      }, 2000);
+    },
     toggleMobileMenu: () => {
       this.state.mobileMenuOpen = !this.state.mobileMenuOpen;
     },
@@ -88,7 +115,7 @@ export default class Landing {
   };
 
   setFrameSrc() {
-    let src = this.buildFrameUrl();
+    let src = wideViewport.matches ? this.buildFrameUrl() : 'about:blank';
     if (src !== this.state.frameSrc) this.state.frameLoaded = false;
     this.state.frameSrc = src;
     this.state.frameCaption = this.selectedHref().replace(editorOrigin, '');

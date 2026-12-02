@@ -14,7 +14,7 @@ export default class App {
       this.scrubQueryKey();
       this.state.demo = location.search.includes('demo');
       if (this.state.demo) document.body.classList.add('text-xs');
-      sessionStorage.webfoundryTabId ??= crypto.randomUUID();
+      await claimTabId();
       await navigator.serviceWorker.register('/sw.js');
       await navigator.serviceWorker.ready;
       if (!navigator.serviceWorker.controller) return location.reload();
@@ -90,3 +90,25 @@ export default class App {
     history?.replaceState?.(history.state, document.title, target);
   }
 };
+
+// The tab id routes service-worker file requests and wf CLI commands to exactly one tab. A duplicated
+// browser tab inherits sessionStorage, and with it the original tab's id, so both tabs would answer to
+// it. On load, ask the other tabs whether one already holds the id, and take a fresh one if so. The
+// channel stays open so this tab can answer later duplicates of itself.
+let tabIdChannel;
+async function claimTabId() {
+  let id = sessionStorage.webfoundryTabId;
+  tabIdChannel ??= new BroadcastChannel('webfoundry-tab-id');
+  let nonce = crypto.randomUUID();
+  let taken = false;
+  tabIdChannel.onmessage = ({ data }) => {
+    if (data?.type === 'probe' && data.id === sessionStorage.webfoundryTabId) tabIdChannel.postMessage({ type: 'taken', nonce: data.nonce });
+    else if (data?.type === 'taken' && data.nonce === nonce) taken = true;
+  };
+  // A new tab has no id yet, so nothing can clash with it. Only a reload or a duplicate needs to ask.
+  if (id) {
+    tabIdChannel.postMessage({ type: 'probe', id, nonce });
+    await new Promise(pres => setTimeout(pres, 200));
+  }
+  if (!id || taken) sessionStorage.webfoundryTabId = crypto.randomUUID();
+}

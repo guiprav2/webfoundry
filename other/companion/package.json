@@ -2,6 +2,7 @@
   "type": "module",
   "scripts": {
     "clear": "rm *.zip",
+    "postinstall": "node -e \"for (let a of ['arm64','x64']) try { require('fs').chmodSync('node_modules/node-pty/prebuilds/darwin-'+a+'/spawn-helper', 0o755) } catch {}\"",
     "test": "npx playwright test",
     "zip": "zip -r webfoundry5.zip . -x \"./.git/*\" \"./gitignore\" \"./package*\" .\"/node_modules/*\" \"./playwright.config.js\" \"./spec/*\" \"./test-results/*\" \"./client/*\" \"./companion/*\" \"./scratchpad/*\""
   },

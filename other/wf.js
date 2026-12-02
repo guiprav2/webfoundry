@@ -22,6 +22,7 @@ async function main() {
       process.exit(parsed.code);
     }
     let command = parsed.command;
+    if (parsed.spec.companion) return runCompanion();
     if (parsed.spec.local) {
       let { configPath } = await resolveProjectId();
       let { reflectProject } = await import('./reflect.js');
@@ -85,6 +86,22 @@ function cursorFromEnv() {
   if (WF_CURSOR) return WF_CURSOR;
   let session = WF_SESSION || CLAUDE_CODE_SESSION_ID || CODEX_THREAD_ID || CODEX_SESSION_ID;
   return session ? session.slice(0, 8) : 'master';
+}
+
+// The Companion serves the directory it starts in and may prompt on the terminal, so it runs here,
+// attached to this terminal. Ctrl-C already reaches both processes, so wf only waits on SIGINT;
+// signals sent to wf alone (kill <pid>) are passed on. wf then exits the way the Companion did.
+function runCompanion() {
+  let script = new URL('./companion/companion.js', import.meta.url).pathname;
+  let child = spawn(process.execPath, [script], { stdio: 'inherit' });
+  process.on('SIGINT', () => {});
+  for (let sig of ['SIGTERM', 'SIGHUP']) process.on(sig, () => child.kill(sig));
+  child.on('error', err => { console.error(`Couldn't start the Companion: ${err.message}`); process.exit(1) });
+  child.on('exit', (code, sig) => {
+    if (!sig) process.exit(code ?? 0);
+    process.removeAllListeners(sig);
+    process.kill(process.pid, sig);
+  });
 }
 
 function launchBrowser(url) {

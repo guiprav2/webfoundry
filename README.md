@@ -52,9 +52,9 @@ Real-time P2P editing with people and coding agents on the same project. Each pa
 - **P2P by design.** Live collaboration in the visual editor and code editor, with changes flowing between peers. No servers involved besides initial WebRTC signaling.
 - **Transactions & undo.** Validated HTML transactions and undo make structural changes reversible and safe to iterate on.
 
-## Your source code stays yours
+## Your source code stays readable
 
-Your project is HTML, Tailwind, and JavaScript, not a proprietary visual-only format. The canvas edits that source, controllers drive app behavior, and agents use the same structured HTML operations. You can always open the code.
+Your project is HTML files with Tailwind classes and JavaScript controller classes, not a hidden visual-only format. The canvas edits that source, controllers drive app behavior, and agents use the same structured HTML operations. You can open any file in another editor, commit it to Git, and keep building outside the IDE. The pages are written in Webfoundry's own framework (`{{…}}` bindings, `wf-*` attributes, `post()` and controllers), so code you've already built keeps following those conventions. The runtime ships inside every project, so it runs on any static host.
 
 ```html
 <!-- pages/index.html: the source of truth -->
@@ -77,7 +77,7 @@ When your project grows into an app, package supported Webfoundry projects with 
 
 Targets: **Linux** and **Android** (Windows coming soon).
 
-> Native export is in beta. Nasty covers part of the web platform so far, so not every project runs natively yet. The way to find out is to export and try.
+> Native export is an early alpha. Nasty covers only part of the web platform, so most projects don't render correctly in it yet, and the system themes (Adwaita, Kendo UI, Beer) are new. Try it as a preview of where Webfoundry is going.
 
 ## Built to build real things
 

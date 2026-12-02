@@ -404,6 +404,15 @@ let subcommands = {
       io.log(`Platform OS: ${result.os || 'web'}`);
     },
   },
+  companion: {
+    description: 'Run the Companion server (other/companion/companion.js) in the foreground, serving the current directory as the workspace.',
+    anyProject: true,
+    companion: true,
+    build: ({ positionals }) => {
+      if (positionals.length) throw new Error('wf companion takes no arguments.');
+      return { name: 'companion' };
+    },
+  },
   reflect: {
     description: 'Regenerate webfoundry/templates.json and scripts.json from the project files on disk (after editing HTML outside the IDE), and report pages that lost Webfoundry structure. Runs locally; no IDE needed.',
     local: true,

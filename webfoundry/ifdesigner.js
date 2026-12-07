@@ -158,16 +158,14 @@ if (decorating && !crypto.randomUUID) {
 }
 let wforigin = decorating ? decoratingFor : new URL(location.href).searchParams.get('isolate') || location.origin;
 // ?isolate= names the editor trusted with eval and state, so any site framing a project origin could
-// claim it. Only accept the editor this origin hangs off: same scheme, its parent domain or a sibling
-// that isn't another project's frame (those labels end in a uuid; see isolationLabel in other/util.js).
-if (!decorating && new URL(location.href).searchParams.get('isolate') != null && !(() => {
-  let u;
-  try { u = new URL(wforigin) } catch { return false }
-  let root = location.host.split('.').slice(1).join('.');
-  if (u.origin !== wforigin || u.protocol !== location.protocol || !root) return false;
-  if (u.host === root) return true;
-  return u.host.endsWith(`.${root}`) && !/[0-9a-f]{8}(-[0-9a-f]{4}){3}-[0-9a-f]{12}$/i.test(u.hostname.split('.')[0]);
-})()) throw new Error(`Bad isolation origin`);
+// claim it. Only accept the host this one is a subdomain of (also covers Webfoundry inside Webfoundry)
+// or, on webfoundry.app, its editors. Keep in sync with the root index.html.
+if (
+  !decorating &&
+  new URL(location.href).searchParams.get('isolate') != null &&
+  wforigin !== `${location.protocol}//${location.host.split('.').slice(1).join('.')}` &&
+  !(location.hostname.endsWith('.webfoundry.app') && /^https:\/\/(www|([a-z0-9]+--)?webfoundry\d+)\.webfoundry\.app$/.test(wforigin))
+) throw new Error(`Bad isolation origin`);
 let post = decorating
   ? data => window.postMessage({ wfDecorate: 'up', json: JSON.stringify(data) }, location.origin)
   : data => parent.postMessage({ path: null, ...data, path: location.pathname.slice(1).split('/').slice(3).join('/') }, wforigin);

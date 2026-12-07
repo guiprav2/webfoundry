@@ -5,7 +5,7 @@ import htmlsnap from 'https://cdn.jsdelivr.net/npm/@camilaprav/htmlsnap@0.0.16/+
 import morphdom from 'https://cdn.jsdelivr.net/npm/morphdom@2.7.8/+esm';
 import prettier from '../other/prettier.js';
 import rfiles from '../repos/rfiles.js';
-import { arrayify, debounce, framePost, ifeval, isDecorationPath, isolationLabel } from '../other/util.js';
+import { arrayify, debounce, framePost, ifeval, isDecorationPath, isProjectFrame, isolationLabel } from '../other/util.js';
 import { defaultHead } from '../other/templates.js';
 import { userAction } from '../other/shadowEditors.js';
 
@@ -250,14 +250,7 @@ export default class Designer {
         for (let x of this.state.list) if (!x.decoration) framePost(x, { type: 'templates', templates });
       });
       addEventListener('message', async ev => {
-        if (location.origin !== ev.origin) {
-          let url = new URL(ev.origin);
-          let parts = url.hostname.split('.');
-          let domain = parts.slice(1).join('.');
-          let project = parts[0];
-          if (!/^webfoundry.app|webfoundry\d+\.netlify\.app|localhost$/.test(domain)) return;
-          if (!state.projects.current || isolationLabel(state.projects.current) !== project) return; // FIXME: Also check path.
-        }
+        if (location.origin !== ev.origin && !isProjectFrame(ev)) return;
         await post('designer.frameMessage', ev.data);
       });
       addEventListener(state.app.mobile ? 'input' : 'keydown', async ev => await post('designer.keydown', ev), true);

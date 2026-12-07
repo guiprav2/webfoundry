@@ -44,6 +44,12 @@ export function framePost(frame, msg) {
   if (frame.el?.contentWindow) frame.el.contentWindow.postMessage(msg, new URL(frame.el.src).origin);
 }
 
+// Whether a message came from one of the open project's frames (compare windows: any site can post here).
+export let isProjectFrame = ev => {
+  let frame = ev.source && state.designer.list.find(x => x.el?.contentWindow === ev.source);
+  return !!frame?.el.src && !!state.projects.current && new URL(frame.el.src).origin === ev.origin;
+};
+
 // fn must be a block-bodied function: its source text becomes the body run inside the frame.
 export let ifeval = (fn, args) => new Promise((resolve, reject) => {
   let frame = state.designer.target;

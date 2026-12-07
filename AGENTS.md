@@ -560,7 +560,7 @@ A Decoration project has no pages. `site.decoration.json` stores the site's orig
 
 ## 🧰 Editing this repository's own HTML
 
-This section applies only when working on the Webfoundry repository itself. To change a repo `.html` file, open a new Webfoundry instance and edit through `wf`, never with text tools and never through the user's open tab.
+This section applies only when working on the Webfoundry repository itself. To change a repo `.html` file, open a new Webfoundry instance and edit through `wf`, never with text tools and never through the user's open tab. The exception is the root `index.html`: it's the app shell, not a page, so `wf` can't edit it. Edit it directly.
 
 1. Back up the page, and save `git status --short`.
 2. Open a new instance with `xdg-open http://localhost:8846/editor.html` or `xdg-open https://www.webfoundry.app/editor.html`. Run `wf instances` before and after to find the new instance's ID. If an instance you opened earlier is still connected, `wf reload-instance --instance <id>` gives it fresh code instead.

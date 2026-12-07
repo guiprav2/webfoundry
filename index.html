@@ -21,9 +21,17 @@
         window.rootPrefix = /^\/(files|preview)\//.test(location.pathname) ? location.pathname.split('/').slice(0, 4).join('/') : '/';
         // The project base is the site root: absolute, so routes like /foo/bar.html still find /webfoundry/.
         if (rootPrefix === '/' || rootPrefix === '/collab.html') rootPrefix = '';
-        let wforigin = new URL(location.href).searchParams.get('isolate') || location.origin;
-        if (/^(\w+\.)?(webfoundry.app|webfoundry\d+\.netlify\.app|localhost)$/.test(wforigin)) throw new Error(`Bad isolation origin`);
-        if (new URL(location.href).searchParams.get('isolate') != null) {
+        let isolate = new URL(location.href).searchParams.get('isolate');
+        let wforigin = isolate || location.origin;
+        // ?isolate= names the editor whose messages supply this page's contents, so only these may be
+        // named (keep in sync with ifdesigner.js): the host this one is a subdomain of (also covers
+        // Webfoundry inside Webfoundry), or on webfoundry.app, its editors. Never other projects' hosts.
+        let trustedEditor = wforigin === `${location.protocol}//${location.host.split('.').slice(1).join('.')}` ||
+          (location.hostname.endsWith('.webfoundry.app') && /^https:\/\/(www|([a-z0-9]+--)?webfoundry\d+)\.webfoundry\.app$/.test(wforigin));
+        if (isolate != null && (!trustedEditor || parent === window)) throw new Error(`Bad isolation origin`);
+        // Any window can post to this one: the editor is the one framing it.
+        let fromEditor = ev => ev.source === parent && ev.origin === wforigin;
+        if (isolate != null) {
           await navigator.serviceWorker.register('/sw.js');
           await navigator.serviceWorker.ready;
           if (!navigator.serviceWorker.controller) return location.reload();
@@ -36,6 +44,7 @@
             let port = event.ports?.[0];
             if (!port) return;
             let handler = ev => {
+              if (!fromEditor(ev)) return;
               let data = ev.data || {};
               if (data.type !== 'fetch:res' || data.project !== project || data.path !== path) return;
               removeEventListener('message', handler);
@@ -51,6 +60,7 @@
             let path = parts.slice(3).join('/');
             if (path !== 'index.html') {
               let handler = async ev => {
+                if (!fromEditor(ev)) return;
                 let data = ev.data || {};
                 if (data.type !== 'fetch:res' || data.project !== wfThisProject || data.path !== path) return;
                 removeEventListener('message', handler);

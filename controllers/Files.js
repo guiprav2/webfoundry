@@ -8,7 +8,7 @@ import { rebasePageUrls } from '../other/page-move.js';
 import { checkWebfoundryFile } from '../other/page-check.js';
 import rprojects from '../repos/rprojects.js';
 import structuredFiles from '../other/structuredFiles.js';
-import { DECORATION_FILE, NASTY_LOCK, debounce, isDecorationPath, isolationLabel, joinPath, loadman, stripClarity } from '../other/util.js';
+import { DECORATION_FILE, NASTY_LOCK, debounce, isDecorationPath, isProjectFrame, joinPath, loadman, stripClarity } from '../other/util.js';
 import { defaultCtrl, defaultHtml } from '../other/templates.js';
 import { lookup as mimeLookup } from 'https://cdn.jsdelivr.net/npm/mrmime@2.0.1/+esm';
 import { deriveProjectNameFromUrl, gitCorsProxy } from '../other/gitImport.js';
@@ -81,19 +81,16 @@ export default class Files {
       window.addEventListener('message', async ev => {
         let { rpcid, type, project, path, contents } = ev.data || {};
         if (location.origin !== ev.origin) {
-          let url = new URL(ev.origin);
-          let parts = url.hostname.split('.');
-          let domain = parts.slice(1).join('.');
-          let project = parts[0];
-          if (!/^webfoundry.app|webfoundry\d+\.netlify\.app|localhost$/.test(domain)) return;
-          if (!state.projects.current || isolationLabel(state.projects.current) !== project) return; // FIXME: Also check path.
+          if (!isProjectFrame(ev)) return;
+          // A project only reaches its own files.
+          if (/^(fetch|write)$/.test(type) && decodeURIComponent(project ?? '') !== state.projects.current) return;
         }
         if (type === 'fetch') {
           if (!ev.source || typeof ev.source.postMessage !== 'function') return;
           await respond({ project, path }, payload => ev.source.postMessage(payload, ev.origin));
         }
         if (type === 'write') {
-          if (!path.startsWith('data/')) return await ev.source.postMessage({ rpcid, type: 'write:res', success: false, error: `Cannot write outside data/` });
+          if (!path.startsWith('data/') || path.split('/').includes('..')) return await ev.source.postMessage({ rpcid, type: 'write:res', success: false, error: `Cannot write outside data/` });
           await rfiles.save(project, path, unb64(contents, mimeLookup(path)));
           await post('files.load');
           await ev.source.postMessage({ rpcid, type: 'write:res', success: true }, ev.origin);

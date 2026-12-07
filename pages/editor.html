@@ -45,7 +45,7 @@
         style=""
       >
         <button
-          class="outline-none border-b border-black/50 transition-all hover:bg-black/70 w-12 md:w-16 h-12 md:h-16 gfont-[Pacifico] IconsSidebar-wfBtn"
+          class="outline-none border-b border-black/50 transition-all w-12 md:w-16 h-12 md:h-16 gfont-[Pacifico] IconsSidebar-wfBtn"
           wf-if="!loadman.busy()"
           value=""
         >
@@ -64,76 +64,70 @@
         </button>
 
         <button
-          class="outline-none nf border-b border-black/50 transition-all hover:bg-black/70 w-12 md:w-16 h-12 md:h-16 IconsSidebar-projectsBtn nf-fa-sitemap"
-          wf-class="{{state.app.panel === 'projects' &amp;&amp; 'bg-black/70'}}"
+          class="outline-none nf border-b border-black/50 transition-all w-12 md:w-16 h-12 md:h-16 IconsSidebar-projectsBtn nf-fa-sitemap hover:bg-black/90"
+          wf-class="{{state.app.panel === 'projects' &amp;&amp; 'bg-black/90'}}"
           wf-onclick="post('app.selectPanel', 'projects')"
           value=""
         ></button>
         <button
-          class="outline-none nf border-b border-black/50 transition-all hover:bg-black/70 w-12 md:w-16 h-12 md:h-16 IconsSidebar-filesBtn nf-fa-folder"
-          wf-class="{{state.app.panel === 'files' &amp;&amp; 'bg-black/70'}}"
+          class="outline-none nf border-b border-black/50 transition-all w-12 md:w-16 h-12 md:h-16 IconsSidebar-filesBtn nf-fa-folder hover:bg-black/90"
+          wf-class="{{state.app.panel === 'files' &amp;&amp; 'bg-black/90'}}"
           wf-onclick="post('app.selectPanel', 'files')"
           wf-if="state.projects.current &amp;&amp; !loadman.ops['files.load']?.length"
           value=""
         ></button>
 
         <button
-          class="outline-none nf border-b border-black/50 transition-all hover:bg-black/70 w-12 md:w-16 h-12 md:h-16 IconsSidebar-stylesBtn nf-fa-paint_brush"
-          wf-class="{{state.app.panel === 'styles' &amp;&amp; 'bg-black/70'}}"
+          class="outline-none nf border-b border-black/50 transition-all w-12 md:w-16 h-12 md:h-16 IconsSidebar-stylesBtn nf-fa-paint_brush hover:bg-black/90"
+          wf-class="{{state.app.panel === 'styles' &amp;&amp; 'bg-black/90'}}"
           wf-onclick="post('app.selectPanel', 'styles')"
           wf-if="state.designer.open &amp;&amp; !state.designer.current?.preview"
           value=""
-        ></button
-        ><button
-          class="outline-none nf border-b border-black/50 transition-all hover:bg-black/70 w-12 md:w-16 h-12 md:h-16 IconsSidebar-stylesBtn nf-seti-db"
-          wf-class="{{state.app.panel === 'db' &amp;&amp; 'bg-black/70'}}"
-          wf-onclick="post('app.selectPanel', 'db')"
-          value=""
         ></button>
         <button
-          class="outline-none nf border-b border-black/50 transition-all hover:bg-black/70 w-12 md:w-16 h-12 md:h-16 nf-md-robot IconsSidebar-agentBtn"
+          class="outline-none nf border-b border-black/50 transition-all w-12 md:w-16 h-12 md:h-16 nf-md-robot IconsSidebar-agentBtn hover:bg-black/90"
           wf-onclick="post('app.selectPanel', 'agent')"
           value=""
-          wf-class="{{state.app.panel === 'agent' &amp;&amp; 'bg-black/70'}}"
+          wf-class="{{state.app.panel === 'agent' &amp;&amp; 'bg-black/90'}}"
           title="Agent"
           wf-if="state.agent.available"
         ></button>
         <button
-          class="outline-none nf border-b border-black/50 transition-all hover:bg-black/70 w-12 md:w-16 h-12 md:h-16 nf-oct-command_palette IconsSidebar-shellBtn"
+          class="outline-none nf border-b border-black/50 transition-all w-12 md:w-16 h-12 md:h-16 nf-oct-command_palette IconsSidebar-shellBtn hover:bg-black/90"
           wf-if="/^connected|auth_fail$/.test(state.companion.client?.status) || state.shell.list.length"
           wf-onclick="post('shell.toggle')"
           value=""
-          wf-class="{{state.shell.open &amp;&amp; 'bg-black/70'}}"
+          wf-class="{{state.shell.open &amp;&amp; 'bg-black/90'}}"
         ></button>
         <button
-          class="outline-none nf border-b border-black/50 transition-all hover:bg-black/70 w-12 md:w-16 h-12 md:h-16 IconsSidebar-playBtn nf-fa-play"
+          class="outline-none nf border-b border-black/50 transition-all w-12 md:w-16 h-12 md:h-16 IconsSidebar-playBtn nf-fa-play hover:bg-black/90"
           wf-onclick="post('designer.togglePreview')"
           value=""
           wf-if="state.designer.open &amp;&amp; (state.files.current.startsWith('pages/') || state.designer.current?.decoration) &amp;&amp; !state.designer.current?.preview"
         ></button>
 
         <button
-          class="outline-none nf border-b border-black/50 transition-all hover:bg-black/70 w-12 md:w-16 h-12 md:h-16 nf-fa-pause IconsSidebar-pauseBtn"
+          class="outline-none nf border-b border-black/50 transition-all w-12 md:w-16 h-12 md:h-16 nf-fa-pause IconsSidebar-pauseBtn hover:bg-black/90"
           wf-onclick="post('designer.togglePreview')"
           value=""
           wf-if="state.designer.open &amp;&amp; state.designer.current?.preview"
         ></button>
 
         <button
-          class="outline-none nf border-b border-black/50 transition-all hover:bg-black/70 w-12 md:w-16 h-12 md:h-16 IconsSidebar-docsBtn nf-oct-book"
-          wf-class='{{state.app.docs &amp;&amp; "bg-black/70"}}'
+          class="outline-none nf border-b border-black/50 transition-all w-12 md:w-16 h-12 md:h-16 IconsSidebar-docsBtn nf-oct-book hover:bg-black/90"
+          wf-class="{{state.app.docs &amp;&amp; 'bg-black/90'}}"
           wf-onclick="state.app.docs = !state.app.docs"
           value=""
         ></button
         ><button
-          class="outline-none nf border-b border-black/50 transition-all hover:bg-black/70 w-12 md:w-16 h-12 md:h-16 nf-md-dots_vertical_circle IconsSidebar-settingsBtn"
-          wf-class="{{state.app.panel === 'settings' &amp;&amp; 'bg-black/70'}}"
+          class="outline-none nf border-b border-black/50 transition-all w-12 md:w-16 h-12 md:h-16 nf-md-dots_vertical_circle IconsSidebar-settingsBtn hover:bg-black/90"
+          wf-class="{{state.app.panel === 'settings' &amp;&amp; 'bg-black/90'}}"
           wf-onclick="post('app.selectPanel', 'settings')"
           value=""
         ></button
         ><button
-          class="outline-none nf border-b border-black/50 transition-all hover:bg-black/70 w-12 md:w-16 h-12 md:h-16 IconsSidebar-closeBtn nf-oct-x"
-          wf-class="{{state.app.panel === 'settings' &amp;&amp; 'bg-black/70'}}"
+          class="outline-none nf border-b border-black/50 transition-all w-12 md:w-16 h-12 md:h-16 IconsSidebar-closeBtn nf-oct-x hover:bg-black/90"
+          wf-class="{{state.app.panel === 'settings' &amp;&amp; 'bg-black/90'}}"
           wf-onclick="post('app.selectPanel', null)"
           wf-if="state.app.panel"
           value=""
@@ -3053,13 +3047,6 @@
             <div class="flex gap-px">
               <button
                 class="ProjectsPanel-createBtn outline-none border-b border-black/50 transition-all h-12 text-xl transition-colors shrink-0 hover:bg-[#008ad9] bg-[#0071b2] flex-1"
-                value=""
-                wf-if="window.__TAURI__"
-                wf-onclick="post('projects.open')"
-              >
-                Open</button
-              ><button
-                class="ProjectsPanel-createBtn outline-none border-b border-black/50 transition-all h-12 text-xl transition-colors shrink-0 hover:bg-[#008ad9] bg-[#0071b2] flex-1"
                 wf-onclick="post('projects.create')"
                 value=""
               >
@@ -3195,57 +3182,7 @@
               </a>
             </div>
           </div>
-          <div
-            class="DbPanel flex flex-col text-neutral-100 border-r border-black/50 select-none shrink-0 bg-[#091017c0] backdrop-blur-[4px] w-full md:w-96"
-            wf-if="state.app.panel === 'db'"
-            wf-class="{{replaces w-96: state.app.demo ? 'w-64' : 'w-96'}}"
-          >
-            <button
-              class="outline-none border-b border-black/50 transition-all h-12 text-xl transition-colors hover:bg-[#008ad9] shrink-0 bg-[#0071b2] DbPanel-createBtn"
-              wf-onclick="event.preventDefault(), post('db.create')"
-              value=""
-            >
-              Create
-            </button>
-            <div
-              class="DbPanel-collectionList flex flex-col gap-2 p-4 overflow-auto min-h-0 basis-0 flex-1"
-            >
-              <div
-                class="italic mb-1"
-                wf-if="!state.db.list.length &amp;&amp; loadman.ops['db.load']?.length"
-              >
-                Loading collections, please wait...
-              </div>
 
-              <a
-                href="#"
-                class="DbPanel-collection flex items-center gap-3 rounded outline-none py-1 justify-between px-2 ml-[0rem]"
-                wf-map="x of state.db.list"
-                wf-onclick="post('db.select', x)"
-              >
-                <div class="max-w-[calc(100%_-_5rem)] flex items-center gap-3">
-                  <div class="nf p-2 nf-seti-db"></div>
-                  <div
-                    class="DbPanel-collectionName overflow-hidden text-ellipsis"
-                  >
-                    {{x}}
-                  </div>
-                </div>
-                <div class="flex">
-                  <button
-                    class="outline-none nf p-2 nf-fa-pencil"
-                    wf-onclick="event.preventDefault(), event.stopPropagation(), post('db.rename', x)"
-                    value=""
-                  ></button
-                  ><button
-                    class="outline-none nf p-2 nf-fa-trash"
-                    wf-onclick="event.preventDefault(), event.stopPropagation(), post('db.rm', x)"
-                    value=""
-                  ></button>
-                </div>
-              </a>
-            </div>
-          </div>
           <div
             class="StylesPanel flex flex-col text-neutral-100 border-r border-black/50 shrink-0 bg-[#091017c0] backdrop-blur-[4px] w-full md:w-96"
             wf-class="{{replaces w-96: state.app.demo ? 'w-64' : 'w-96'}}"
@@ -3687,7 +3624,9 @@
                   class="SettingsPanel-companionHint flex items-start gap-2 mx-3 mb-1 px-3 py-2 rounded bg-black/30 text-sm text-neutral-300"
                   wf-if="state.settings.opt.companion &amp;&amp; !state.companion.client &amp;&amp; state.companion.failed"
                 >
-                  <i class="nf nf-fa-info_circle mt-0.5 shrink-0 text-amber-400"></i>
+                  <i
+                    class="nf nf-fa-info_circle mt-0.5 shrink-0 text-amber-400"
+                  ></i>
                   <div class="flex-1" wf-if="state.companion.lna === 'denied'">
                     Your browser is blocking this site from reaching the
                     Companion. Allow Local network access in Site settings (the
@@ -3695,8 +3634,8 @@
                   </div>
                   <div class="flex-1" wf-if="state.companion.lna !== 'denied'">
                     Not connected to the Companion. Make sure it's running with
-                    this site's key (Copy companion key below), and if your
-                    browser asks about local network access, allow it.
+                    this site's key (Copy companion key
+                    below){{state.companion.lna === 'granted' ? '.' : ', and if your browser asks about local network access, allow it.'}}
                   </div>
                 </div>
 

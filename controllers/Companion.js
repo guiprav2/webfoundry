@@ -56,8 +56,9 @@ export default class Companion {
       });
       if (!ok) {
         client.dispose();
-        this.state.failed = true;
+        if (this.state.client) return; // Another poll connected meanwhile.
         await watchLna(this.state);
+        this.state.failed = true;
         return next();
       }
       if (this.state.client) return; // race
@@ -134,9 +135,13 @@ export default class Companion {
 // Keep st.lna at the permission state ('prompt' | 'granted' | 'denied', or null where unsupported) and
 // retry right away once the user allows it in Site settings.
 async function watchLna(st) {
+  // Local pages aren't subject to it, whatever the permission says.
+  if (/^(.+\.)?localhost$|^127\.|^\[::1\]$/.test(location.hostname)) return st.lna = 'granted';
   if (st.lnaStatus !== undefined) return;
   st.lnaStatus = null;
-  for (let name of ['local-network-access', 'loopback-network']) {
+  // Newer Chromes split local-network-access in two, and loopback-network is the one that covers
+  // localhost. They still answer for the old name, but with a state that no longer decides anything.
+  for (let name of ['loopback-network', 'local-network-access']) {
     try {
       st.lnaStatus = await navigator.permissions.query({ name });
       break;

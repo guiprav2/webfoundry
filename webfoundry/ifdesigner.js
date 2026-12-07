@@ -40,14 +40,16 @@ class RetainingBiMap extends BiMap {
 // unique in both trees (a cloned element can carry its original's); the rest match by position.
 function morphKeys(...roots) {
   let repeated = new Set();
+  // The live page's IDs are only in the map (see absorbIds). Its <style>s stay keyless.
+  let key = n => n.getAttribute?.('data-htmlsnap') || (n.nodeName !== 'STYLE' && state.map.getKey(n)) || null;
   for (let root of roots) {
     let seen = new Set();
-    for (let el of [root, ...root.querySelectorAll('[data-htmlsnap]')]) {
-      let k = el.getAttribute('data-htmlsnap');
+    for (let el of [root, ...root.querySelectorAll('*')]) {
+      let k = key(el);
       if (k) seen.has(k) ? repeated.add(k) : seen.add(k);
     }
   }
-  return { getNodeKey: n => { let k = n.getAttribute?.('data-htmlsnap'); return k && !repeated.has(k) ? k : null } };
+  return { getNodeKey: n => { let k = key(n); return k && !repeated.has(k) ? k : null } };
 }
 
 // Undo history: each designer edit is recorded as the DOM mutations it made, then undone or
@@ -334,6 +336,7 @@ addEventListener('message', async ev => {
     onBeforeNodeAdded: n => !style(n) && n,
   });
   morphdom(document.body.firstElementChild, doc.body.firstElementChild, morphKeys(document.body.firstElementChild, doc.body.firstElementChild));
+  absorbIds();
 });
 addEventListener('message', async ev => {
   if (ev.data.type !== 'eval' || ev.origin !== wforigin) return;
@@ -414,13 +417,13 @@ async function trackCursors() {
 await trackCursors();
 // What htmlsnap(root, { idtrack: true, map }) did, but returning the clone instead of its HTML, so
 // snap can drop what the editor doesn't need before anything is serialized: each cloned element
-// carries its original's data-htmlsnap ID (its own attribute, else the map's, else a new one), and
+// carries its original's data-htmlsnap ID (the map's, else a new one), and
 // `map` ends up holding exactly the elements still under `root`.
 function snapshotTree(root, map) {
   let clone = root.cloneNode(true);
   let walk = (a, t) => {
     if (a.nodeType !== Node.ELEMENT_NODE) return;
-    let id = a.getAttribute('data-htmlsnap') || map.getKey(a) || crypto.randomUUID().split('-').at(-1);
+    let id = map.getKey(a) || crypto.randomUUID().split('-').at(-1);
     t.setAttribute('data-htmlsnap', id);
     map.set(id, a);
     // Live form values become attributes; data: and very long srcs are dropped (as htmlsnap did).
@@ -433,17 +436,20 @@ function snapshotTree(root, map) {
   return clone;
 }
 
-let snap = () => {
-  // htmlsnap reuses a live element's data-htmlsnap attribute as its ID, so a clone that carries its
-  // original's would share it. The element the map has for that ID keeps it (else the first one);
-  // the others lose the attribute and htmlsnap gives them their own.
-  let seen = new Set();
+// The live page never keeps data-htmlsnap attributes: they come in with markup that carries them
+// (collab updates, HTML an agent copied from a snapshot, files saved with them), and their IDs move
+// to the map. An ID another element in the page already has stays with that one.
+function absorbIds() {
   for (let el of document.querySelectorAll('[data-htmlsnap]')) {
     let k = el.getAttribute('data-htmlsnap');
+    el.removeAttribute('data-htmlsnap');
     let owner = state.map.get(k);
-    if (seen.has(k) || (owner && owner !== el && owner.isConnected)) el.removeAttribute('data-htmlsnap');
-    else seen.add(k);
+    if (k && owner !== el && !owner?.isConnected) state.map.set(k, el);
   }
+}
+
+let snap = () => {
+  absorbIds();
   let clone = snapshotTree(document.documentElement, state.map);
   // Head <style>s are all runtime-generated (theme utilities, platform variants, gfont rules,
   // Tailwind's output): saves rebuild the head, and collab peers' runtimes generate their own.

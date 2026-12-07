@@ -84,11 +84,11 @@ function createServer({ root, host, port, certPath, keyPath }) {
   let key = readOptional(keyPath);
   if (false && cert && key) {
     https.createServer({ cert, key }, handler).listen(port, host, () => {
-      console.log(`Serving ${root} on https://${host}:${port}`);
+      console.log(`Serving ${root} on https://localhost:${port}`);
     });
   } else {
     http.createServer(handler).listen(port, host, () => {
-      console.log(`Serving ${root} on http://${host}:${port}`);
+      console.log(`Serving ${root} on http://localhost:${port}`);
     });
   }
 }

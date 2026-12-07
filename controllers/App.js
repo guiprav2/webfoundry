@@ -3,13 +3,17 @@ import '../other/util.js';
 export default class App {
   actions = {
     init: async () => {
-      if (
-        !location.hostname.includes('localhost') &&
-        !/^([a-z0-9-]+--)?webfoundry\d+\.netlify\.app$/.test(location.hostname) &&
-        location.hostname !== 'www.webfoundry.app' &&
-        new URL(location.href).searchParams.get('isolate') == null
-      ) {
-        return location.href = `https://webfoundry.app/editor.html${location.search}`;
+      // The editor runs on whatever host serves it, with two exceptions: webfoundry.app's other
+      // subdomains hold isolated projects, and IP addresses can't have the subdomains isolation needs.
+      if (new URL(location.href).searchParams.get('isolate') == null) {
+        if (/(^|\.)webfoundry\.app$/.test(location.hostname) && location.hostname !== 'www.webfoundry.app') {
+          return location.href = `https://webfoundry.app/editor.html${location.search}`;
+        }
+        if (/^127\.|^\[::1\]$/.test(location.hostname)) {
+          let url = new URL(location.href);
+          url.hostname = 'localhost';
+          return location.href = url.href;
+        }
       }
       this.scrubQueryKey();
       this.state.demo = location.search.includes('demo');

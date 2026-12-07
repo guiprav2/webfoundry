@@ -23,6 +23,10 @@ export function isolationLabel(project) {
   return name ? `${name}-${uuid}` : uuid;
 }
 
+// data-htmlsnap IDs are editor bookkeeping that leaked into saved pages, sometimes into text (e.g. a
+// <style>) or <template>s, where removing attributes from elements doesn't reach them.
+export let stripSnapIds = html => html.replace(/\s+data-htmlsnap=(?:"[0-9a-f]{12}"|&quot;[0-9a-f]{12}&quot;)/g, '');
+
 export function normalizeOrigin(value) {
   let text = String(value ?? '').trim();
   if (!/^[a-z][a-z0-9+.-]*:\/\//i.test(text)) text = `https://${text}`;

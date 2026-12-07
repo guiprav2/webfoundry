@@ -1,6 +1,7 @@
 import JSZip from 'https://cdn.jsdelivr.net/npm/jszip@3.10.2/+esm';
 import lf from 'https://cdn.jsdelivr.net/npm/localforage@1.10.0/+esm';
 import rprojects from './rprojects.js';
+import { stripSnapIds } from '../other/util.js';
 import { lookup as mimeLookup } from 'https://cdn.jsdelivr.net/npm/mrmime@2.0.1/+esm';
 
 class FilesRepository {
@@ -23,6 +24,11 @@ class FilesRepository {
   }
 
   async save(project, path, blob) {
+    if (path.endsWith('.html')) {
+      let html = await blob.text();
+      let clean = stripSnapIds(html);
+      if (clean !== html) blob = new Blob([clean], { type: blob.type || 'text/html' });
+    }
     if (state.collab.uid !== 'master') return await post('collab.peerFile', 'save', project, path, blob);
     let [name, uuid] = project.split(':');
     let storage = rprojects.storage(project);

@@ -32,10 +32,13 @@ let templates = [
 let defaultTemplate = templates.find(x => x.id === 'counter');
 // The editor is crippled on phones, so the landing hides the live demo below md (see max-md:hidden in
 // pages/index.html). A hidden iframe still loads, so only point it at the editor on wide viewports.
+// Webfoundry doesn't run on Safari, nor on iOS browsers, which are all WebKit (same vendor string).
+let safari = /^Apple/.test(navigator.vendor || '');
 let wideViewport = window.matchMedia('(min-width: 768px)');
 
 export default class Landing {
   state = {
+    safari,
     templates,
     currentTemplate: defaultTemplate.id,
     frameSrc: 'about:blank',
@@ -115,7 +118,7 @@ export default class Landing {
   };
 
   setFrameSrc() {
-    let src = wideViewport.matches ? this.buildFrameUrl() : 'about:blank';
+    let src = wideViewport.matches && !safari ? this.buildFrameUrl() : 'about:blank';
     if (src !== this.state.frameSrc) this.state.frameLoaded = false;
     this.state.frameSrc = src;
     this.state.frameCaption = this.selectedHref().replace(editorOrigin, '');

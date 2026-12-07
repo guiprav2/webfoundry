@@ -189,6 +189,7 @@ Webfoundry templates support **declarative bindings**:
 * Tailwind utility classes are always available.
 * Google Fonts can be injected via `gfont-[Font_Name]` classes.
 * Use `wf-class` for dynamic class binding.
+* In edit mode the visual editor shows `{{...}}` expressions as their source text, which is usually far longer than the value they render (`{{state.facility.me.task.label}}` for "Deliver"). On small elements (badges, chips, labels, buttons, names), cap every element whose text is a mustache expression so the editor layout doesn't stretch: one line gets a `max-w-*` that fits the real value plus `truncate`; prose gets `max-h-*` with `overflow-hidden line-clamp-N`; fixed boxes (initials, counts) get `max-w-full max-h-full truncate`. `overflow-hidden` (which `truncate` includes) lets a flex item shrink below its content, so add `shrink-0` where it must keep its size, and `min-w-0` on a `flex-1` item meant to truncate. Check with real values in preview that no cap cuts them.
 * `dark:` follows the OS setting (`prefers-color-scheme`) only. For an in-app dark mode toggle, put a `dark` class on `<html>` from a controller and style with `in-[.dark]:bg-stone-950` and the like, which also reaches dialogs.
 * With `nerdfonts` on in `wf.uiconfig.json` (the default), Nerd Font icons are available as `<i class="nf nf-fa-check"></i>`.
 
@@ -561,10 +562,10 @@ A Decoration project has no pages. `site.decoration.json` stores the site's orig
 
 This section applies only when working on the Webfoundry repository itself. To change a repo `.html` file, open a new Webfoundry instance and edit through `wf`, never with text tools and never through the user's open tab.
 
-1. Back up the page, `webfoundry/scripts.json` and `webfoundry/templates.json`, and save `git status --short`.
+1. Back up the page, and save `git status --short`.
 2. Open a new instance with `xdg-open http://localhost:8846/editor.html` or `xdg-open https://www.webfoundry.app/editor.html`. Run `wf instances` before and after to find the new instance's ID. If an instance you opened earlier is still connected, `wf reload-instance --instance <id>` gives it fresh code instead.
 3. From the repo root, run `wf open-project webfoundry --instance <id>`, then `wf select-file pages/x.html --instance <id>`, and repeat `wf read-html --instance <id>` until the snapshot is there. Edit with the DOM commands and `--target`, using your own `--cur` and the same `--instance`.
-4. Wait a few seconds for the save, then diff the page against the backup. Only the intended markup should differ; otherwise restore the backup. Opening the project rewrites `webfoundry/scripts.json`, so restore it and `templates.json` from the backup. Pages are served from `templates.json`, so a new edit shows in the running app only after Webfoundry next regenerates it.
+4. Wait a few seconds for the save, then diff the page against the backup. Only the intended markup should differ; otherwise restore the backup. Leave `webfoundry/scripts.json` and `webfoundry/templates.json` as Webfoundry regenerates them: pages are served from `templates.json`. After restoring a page or otherwise editing HTML outside `wf`, run `wf reflect`.
 
 ---
 

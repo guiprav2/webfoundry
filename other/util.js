@@ -4,11 +4,8 @@ window.tap = x => (console.log(x), x);
 
 export let resolve = x => (typeof x === 'function' ? x() : x);
 
-// Decoration projects (see controllers/Decoration.js) keep their hooks in this file.
-export let DECORATION_FILE = 'site.decoration.json';
 // New projects start with it; Export native app asks to delete it first, warning that Nasty isn't a full browser.
 export let NASTY_LOCK = 'webfoundry/nasty.lock';
-export let isDecorationPath = path => path === DECORATION_FILE;
 
 // Subdomain label of a project's isolated frame origin ('name:uuid' -> 'name-uuid').
 // Labels that fit DNS's 63 characters stay as they always were (their origins hold preview app data);
@@ -27,20 +24,7 @@ export function isolationLabel(project) {
 // <style>) or <template>s, where removing attributes from elements doesn't reach them.
 export let stripSnapIds = html => html.replace(/\s+data-htmlsnap=(?:"[0-9a-f]{12}"|&quot;[0-9a-f]{12}&quot;)/g, '');
 
-export function normalizeOrigin(value) {
-  let text = String(value ?? '').trim();
-  if (!/^[a-z][a-z0-9+.-]*:\/\//i.test(text)) text = `https://${text}`;
-  try {
-    let url = new URL(text);
-    return /^https?:$/.test(url.protocol) && url.hostname ? url.origin : null;
-  } catch {
-    return null;
-  }
-}
-
-// Decoration frames hold another site, reachable only through the Firefox extension.
 export function framePost(frame, msg) {
-  if (frame.decoration) return window.postMessage({ wfDecorateBridge: true, type: 'down', json: JSON.stringify(msg) }, location.origin);
   if (frame.el?.contentWindow) frame.el.contentWindow.postMessage(msg, new URL(frame.el.src).origin);
 }
 
@@ -48,6 +32,15 @@ export function framePost(frame, msg) {
 export let isProjectFrame = ev => {
   let frame = ev.source && state.designer.list.find(x => x.el?.contentWindow === ev.source);
   return !!frame?.el.src && !!state.projects.current && new URL(frame.el.src).origin === ev.origin;
+};
+
+// Whether a window is nested, at any depth, in one of the open project's frames.
+export let insideProjectFrame = win => {
+  for (let w = win; w && w !== w.parent; ) {
+    w = w.parent;
+    if (state.designer.list.some(x => x.el?.contentWindow === w)) return true;
+  }
+  return false;
 };
 
 // fn must be a block-bodied function: its source text becomes the body run inside the frame.

@@ -217,7 +217,7 @@ export default class Collab {
     // Peer: a page frame (re)loaded, e.g. back from preview; show the host's latest edits.
     peerFrameReady: async frame => {
       let html = this.state.snaps[frame.path];
-      if (!html || frame.preview || frame.decoration) return;
+      if (!html || frame.preview) return;
       frame.el?.contentWindow?.postMessage?.({ type: 'update', html }, new URL(frame.el.src).origin);
     },
 

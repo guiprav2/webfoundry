@@ -3,10 +3,6 @@ import Boo from 'https://cdn.jsdelivr.net/npm/@camilaprav/boo@1.0.6/+esm';
 import d from './dominant.js';
 import morphdom from 'https://cdn.jsdelivr.net/npm/morphdom@2.7.8/+esm';
 
-// Injected by the Firefox extension into another site (Decoration projects): no page globals,
-// and traffic goes through the extension instead of parent.postMessage.
-let decoratingFor = document.documentElement.getAttribute('data-wf-decorating');
-let decorating = decoratingFor != null;
 // htmlsnap drops elements that left the document from the map. Undo puts them back by ID, so
 // remember them: a re-attached element gets its old ID again, and get() still finds it meanwhile.
 class RetainingBiMap extends BiMap {
@@ -151,31 +147,12 @@ function historyRecorder() {
 }
 
 let state = { map: new RetainingBiMap(), cursors: {}, overlays: {}, history: historyRecorder() };
-if (!decorating) window.state = state;
-// htmlsnap needs randomUUID, which plain-HTTP sites don't have.
-if (decorating && !crypto.randomUUID) {
-  crypto.randomUUID = () => '10000000-1000-4000-8000-100000000000'.replace(/[018]/g, c => (c ^ (crypto.getRandomValues(new Uint8Array(1))[0] & (15 >> (c / 4)))).toString(16));
-}
-let wforigin = decorating ? decoratingFor : new URL(location.href).searchParams.get('isolate') || location.origin;
+window.state = state;
+let wforigin = new URL(location.href).searchParams.get('isolate') || location.origin;
 // ?isolate= names the editor trusted with eval and state, so any site framing a project origin could
-// claim it. Only accept the host this one is a subdomain of (also covers Webfoundry inside Webfoundry)
-// or, on webfoundry.app, its editors. Keep in sync with the root index.html.
-if (
-  !decorating &&
-  new URL(location.href).searchParams.get('isolate') != null &&
-  wforigin !== `${location.protocol}//${location.host.split('.').slice(1).join('.')}` &&
-  !(location.hostname.endsWith('.webfoundry.app') && /^https:\/\/(www|([a-z0-9]+--)?webfoundry\d+)\.webfoundry\.app$/.test(wforigin))
-) throw new Error(`Bad isolation origin`);
-let post = decorating
-  ? data => window.postMessage({ wfDecorate: 'up', json: JSON.stringify(data) }, location.origin)
-  : data => parent.postMessage({ path: null, ...data, path: location.pathname.slice(1).split('/').slice(3).join('/') }, wforigin);
-if (decorating) {
-  // Bridge deliveries re-enter as ordinary messages from Webfoundry, so every listener below applies.
-  addEventListener('message', ev => {
-    if (ev.source !== window || ev.data?.wfDecorate !== 'down') return;
-    dispatchEvent(new MessageEvent('message', { data: JSON.parse(ev.data.json), origin: wforigin }));
-  });
-}
+// claim it. The root index.html, which loaded this page, decided whether to accept it.
+if (new URL(location.href).searchParams.get('isolate') != null && window.wfEditorOrigin !== wforigin) throw new Error(`Bad isolation origin`);
+let post = data => parent.postMessage({ path: null, ...data, path: location.pathname.slice(1).split('/').slice(3).join('/') }, wforigin);
 let components = {};
 
 // Platform variants. Each is a condition on the element itself (`&:is(html[…] *)`)
@@ -371,21 +348,18 @@ function expandComponents() {
     // FIXME: state.map.set(state.map.getKey(x), c);
   }
 }
-if (!decorating) {
-  addEventListener('click', ev => ev.preventDefault());
-  addEventListener('mousedown', async ev => {
-    if (ev.button !== 0) return;
-    document.activeElement.blur();
-    ev.preventDefault();
-    let { target } = ev;
-    let croot = target.closest('[wf-component]');
-    if (croot) target = croot;
-    if (!ev.shiftKey) post({ type: 'action', key: 'changeSelection', cur: state.collab.uid, s: [state.map.getKey(target)] });
-    else post({ type: 'action', key: 'changeSelection', cur: state.collab.uid, s: [...new Set([...state.cursors[state.collab.uid] || [], state.map.getKey(target)])] });
-  });
-}
+addEventListener('click', ev => ev.preventDefault());
+addEventListener('mousedown', async ev => {
+  if (ev.button !== 0) return;
+  document.activeElement.blur();
+  ev.preventDefault();
+  let { target } = ev;
+  let croot = target.closest('[wf-component]');
+  if (croot) target = croot;
+  if (!ev.shiftKey) post({ type: 'action', key: 'changeSelection', cur: state.collab.uid, s: [state.map.getKey(target)] });
+  else post({ type: 'action', key: 'changeSelection', cur: state.collab.uid, s: [...new Set([...state.cursors[state.collab.uid] || [], state.map.getKey(target)])] });
+});
 addEventListener('keydown', ev => {
-  if (decorating && state.decorate?.preview) return;
   post({ type: 'keydown', key: ev.key, ctrlKey: ev.ctrlKey, shiftKey: ev.shiftKey });
 });
 async function trackCursors() {
@@ -457,8 +431,6 @@ let snap = () => {
   let doc = document.implementation.createHTMLDocument('');
   doc.replaceChild(doc.adoptNode(clone), doc.documentElement);
   doc.querySelectorAll('.wf-cursor').forEach(x => x.remove());
-  // A site's scripts and styles can be huge and the editor's mirror never needs them.
-  if (decorating) doc.querySelectorAll('script, style, link, noscript, template, [data-wfd-ui]').forEach(x => x.remove());
   // Runtime-only platform preview chrome — never persist into the authored page.
   doc.documentElement.removeAttribute('wf-desktop-preview');
   doc.documentElement.removeAttribute('wf-mobile-preview');
@@ -474,20 +446,7 @@ let snap = () => {
   state.snap = snap;
   post({ type: 'htmlsnap', snap });
 };
-// Real sites mutate constantly, and each snapshot serializes the whole document.
-let snapTimer = null;
-let scheduleSnap = decorating ? () => { snapTimer ??= setTimeout(() => { snapTimer = null; snap() }, 250) } : snap;
-let mutobs = new MutationObserver(() => { expandComponents(); scheduleSnap() });
+let mutobs = new MutationObserver(() => { expandComponents(); snap() });
 mutobs.observe(document, { attributes: true, subtree: true, childList: true, characterData: true });
-if (decorating) {
-  if (document.readyState === 'loading') await new Promise(resolve => addEventListener('DOMContentLoaded', resolve, { once: true }));
-  let { createRuntime } = await import('./ifdecorate.js');
-  state.decorate = createRuntime({ post, wforigin, morphdom, getId: el => state.map.getKey(el), moduleUrl: import.meta.url });
-  // The editor resets its mirror on ready, so the first snapshot has to come after it.
-  post({ type: 'ready', status: 200 });
-  snap();
-  state.decorate.reportUrl();
-} else {
-  snap();
-  post({ type: 'ready', status: 200 });
-}
+snap();
+post({ type: 'ready', status: 200 });

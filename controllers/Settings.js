@@ -7,11 +7,11 @@ import { apkSigningKeyFile, generateApkSigningKey, parseApkSigningKey } from '..
 import { downloadBlob } from '../nasty/export-native.js';
 
 // popt is wf.uiconfig.json plus two parts kept in the browser, which rprojects.config never writes
-// back to the file: storage (localStorage) and secrets (IndexedDB, e.g. the APK signing key).
+// back to the file: storage (localStorage) and browserOnly (IndexedDB, e.g. the APK signing key).
 async function loadProjectOptions(project) {
   let popt = await rprojects.config(project);
   popt.storage = rprojects.storage(project);
-  popt.secrets = await rprojects.secrets(project);
+  popt.browserOnly = await rprojects.browserOnly(project);
   return popt;
 }
 
@@ -88,7 +88,7 @@ export default class Settings {
 
     fetchProjectTitle: async () => {
       let blob = await rfiles.load(state.projects.current, 'index.html');
-      if (!blob) return; // Decoration projects have no index.html.
+      if (!blob) return;
       let index = new DOMParser().parseFromString(await blob.text(), 'text/html');
       this.state.projectTitle = index.head?.querySelector?.('title')?.textContent;
     },
@@ -129,14 +129,39 @@ export default class Settings {
     toggleCoi: async () => {
       let on = !this.state.opt.coi;
       let message = on
-        ? 'Webfoundry will reload with cross-origin isolation on. Images, media and embeds from sites that do not allow it may stop loading, and cross-site popups (e.g. sign-in windows) lose their link to this tab. Other Webfoundry tabs switch on their next reload.'
-        : 'Webfoundry will reload without cross-origin isolation. Pages that rely on SharedArrayBuffer or Atomics.wait will stop working.';
+        ? 'Webfoundry will reload with hardened cross-origin site isolation on. Images, media and embeds from sites that do not allow it may stop loading, and cross-site popups (e.g. sign-in windows) lose their link to this tab. Other Webfoundry tabs switch on their next reload.'
+        : 'Webfoundry will reload without hardened cross-origin site isolation. Pages that rely on SharedArrayBuffer or Atomics.wait will stop working.';
       let [btn] = await showModal('ConfirmationDialog', { title: on ? 'Turn on hardened isolation?' : 'Turn off hardened isolation?', message });
       if (btn !== 'yes') return;
       this.state.opt.coi = on;
       await post('settings.save');
       await post('settings.syncCoi');
       location.reload();
+    },
+
+    // Off, projects run on the editor's own origin, with everything it stores.
+    toggleIsolate: async () => {
+      if (this.state.opt.isolate) {
+        let [btn] = await showModal('ConfirmationDialog', {
+          title: 'Turn off cross-origin isolation?',
+          message: `Any project you open will be able to read your API keys and other projects, and use the Companion to run commands on your computer. Only do this if you trust every project you open.`,
+        });
+        if (btn !== 'yes') return;
+      }
+      await post('settings.option', 'isolate');
+    },
+
+    // Lets the open project run Webfoundry itself, at any depth (see nestingAllowed in the root index.html).
+    toggleNesting: async () => {
+      let on = !this.state.popt.browserOnly?.nesting;
+      if (on) {
+        let [btn] = await showModal('ConfirmationDialog', {
+          title: 'Allow nested Webfoundry?',
+          message: `This project, and anything opened inside it, will be able to act as the editor of other projects whose IDs it knows, and read what their previews store. Only do this if you trust it all.`,
+        });
+        if (btn !== 'yes') return;
+      }
+      await post('settings.browserOnlyOption', 'nesting', on || undefined);
     },
 
     option: async (k, v, force) => {
@@ -162,37 +187,37 @@ export default class Settings {
         await bus.emitAsync('settings:projects:option:start', { k, v, preventDefault: () => prevented = true });
         if (prevented) return bus.emit('settings:projects:option:abort', { k, v });
       }
-      if (k === 'secrets') throw new Error('Use settings.projectSecret for secrets.');
+      if (k === 'browserOnly') throw new Error('Use settings.browserOnlyOption for browser-only options.');
       this.state.popt[k] = v;
       if (k === 'storage') localStorage.setItem(`webfoundry:projects:storage:${project.split(':')[1]}`, v);
       else await rprojects.config(project, this.state.popt);
       bus.emit('settings:projects:option:ready', { k, v });
     },
 
-    // Sets (or, with v undefined, removes) one of the open project's secrets. Host only.
-    projectSecret: async (k, v) => {
-      if (state.collab.uid !== 'master') throw new Error('Only the host can change project secrets.');
+    // Sets (or, with v undefined, removes) one of the open project's browser-only options. Host only.
+    browserOnlyOption: async (k, v) => {
+      if (state.collab.uid !== 'master') throw new Error('Only the host can change browser-only options.');
       let project = state.projects.current;
-      let secrets = { ...(await rprojects.secrets(project)) };
-      if (v === undefined) delete secrets[k];
-      else secrets[k] = v;
-      await rprojects.secrets(project, secrets);
-      this.state.popt.secrets = secrets;
+      let browserOnly = { ...(await rprojects.browserOnly(project)) };
+      if (v === undefined) delete browserOnly[k];
+      else browserOnly[k] = v;
+      await rprojects.browserOnly(project, browserOnly);
+      this.state.popt.browserOnly = browserOnly;
     },
 
     // The open project's APK signing key ({ keyPem, certPem }), generated the first time it's
     // needed. It never leaves this browser except through Export APK Key.
     apkKey: async () => {
       if (state.collab.uid !== 'master') throw new Error('Only the host can sign Android exports.');
-      let apkKey = this.state.popt.secrets?.apkKey;
+      let apkKey = this.state.popt.browserOnly?.apkKey;
       if (apkKey) return apkKey;
       apkKey = await generateApkSigningKey(state.projects.current.split(':')[0]);
-      await post('settings.projectSecret', 'apkKey', apkKey);
+      await post('settings.browserOnlyOption', 'apkKey', apkKey);
       return apkKey;
     },
 
     exportApkKey: async () => {
-      let generating = !this.state.popt.secrets?.apkKey;
+      let generating = !this.state.popt.browserOnly?.apkKey;
       if (generating) showModal('LoadingDialog', { msg: 'Generating APK key...' });
       try {
         downloadBlob(new Blob([apkSigningKeyFile(await post('settings.apkKey'))], { type: 'application/x-pem-file' }), `${state.projects.current.split(':')[0]}-apk-key.pem`);
@@ -203,7 +228,7 @@ export default class Settings {
 
     // Asks before replacing an existing key, offering a backup download. Returns whether to go on.
     confirmApkKeyReplace: async (title, confirm) => {
-      if (!this.state.popt.secrets?.apkKey) return true;
+      if (!this.state.popt.browserOnly?.apkKey) return true;
       let [btn] = await showModal('ApkKeyDialog', { title, message: apkKeyWarning, confirm });
       return btn === 'yes';
     },
@@ -212,7 +237,7 @@ export default class Settings {
       if (!(await post('settings.confirmApkKeyReplace', 'Regenerate APK key?', 'Regenerate'))) return;
       showModal('LoadingDialog', { msg: 'Generating APK key...' });
       try {
-        await post('settings.projectSecret', 'apkKey', await generateApkSigningKey(state.projects.current.split(':')[0]));
+        await post('settings.browserOnlyOption', 'apkKey', await generateApkSigningKey(state.projects.current.split(':')[0]));
       } finally {
         document.querySelector('dialog')?.remove?.();
       }
@@ -235,9 +260,9 @@ export default class Settings {
       } catch (err) {
         return await showModal('InfoDialog', { title: `Can't import ${file.name}: ${err.message}` });
       }
-      if (apkKey.certPem === this.state.popt.secrets?.apkKey?.certPem) return await showModal('InfoDialog', { title: `That's already this project's APK key.` });
+      if (apkKey.certPem === this.state.popt.browserOnly?.apkKey?.certPem) return await showModal('InfoDialog', { title: `That's already this project's APK key.` });
       if (!(await post('settings.confirmApkKeyReplace', 'Import APK key?', 'Import'))) return;
-      await post('settings.projectSecret', 'apkKey', apkKey);
+      await post('settings.browserOnlyOption', 'apkKey', apkKey);
       await showModal('InfoDialog', { title: `APK key imported. Android exports are now signed with it.` });
     },
   };

@@ -103,7 +103,7 @@
           class="outline-none nf border-b border-black/50 transition-all w-12 md:w-16 h-12 md:h-16 IconsSidebar-playBtn nf-fa-play hover:bg-black/90"
           wf-onclick="post('designer.togglePreview')"
           value=""
-          wf-if="state.designer.open &amp;&amp; (state.files.current.startsWith('pages/') || state.designer.current?.decoration) &amp;&amp; !state.designer.current?.preview"
+          wf-if="state.designer.open &amp;&amp; state.files.current.startsWith('pages/') &amp;&amp; !state.designer.current?.preview"
         ></button>
 
         <button
@@ -315,7 +315,6 @@
                   class="nf nf-oct-x outline-none p-1.5 disabled:opacity-40"
                   wf-onclick="post('designer.toolbar', 'deleteSelected')"
                   value=""
-                  wf-disabled="state.decoration?.blocked('deleteSelected')"
                 ></button>
               </div>
             </div>
@@ -455,28 +454,18 @@
                   class="w-full text-left px-3 py-2 flex justify-between items-center outline-none disabled:opacity-40"
                   wf-onclick="post('designer.toolbar', 'createFirstChild')"
                   value=""
-                  wf-disabled="state.decoration?.blocked('createFirstChild')"
                 >
                   <div>Inside</div>
                   <div
                     class="relative top-0.5 text-xs rounded w-5 h-5 flex justify-center items-center font-mono bg-[#0071b2]"
                   >
                     i
-                  </div></button
-                ><button
-                  class="w-full text-left px-3 py-2 flex justify-between items-center outline-none disabled:opacity-40"
-                  wf-onclick="post('decoration.insert', 'ghost')"
-                  value=""
-                  wf-disabled="state.decoration.selected?.kind !== 'hooked'"
-                  wf-if="state.decoration?.frame"
-                >
-                  <div>Ghost</div>
+                  </div>
                 </button>
                 <button
                   class="w-full text-left px-3 py-2 flex justify-between items-center outline-none disabled:opacity-40"
                   wf-onclick="post('designer.toolbar', 'createLastChild')"
                   value=""
-                  wf-disabled="state.decoration?.blocked('createLastChild')"
                 >
                   <div>Inside (last)</div>
                   <div
@@ -489,7 +478,6 @@
                   class="w-full text-left px-3 py-2 flex justify-between items-center outline-none disabled:opacity-40"
                   wf-onclick="post('designer.toolbar', 'createNextSibling')"
                   value=""
-                  wf-disabled="state.decoration?.blocked('createNextSibling')"
                 >
                   <div>After</div>
                   <div
@@ -502,7 +490,6 @@
                   class="w-full text-left px-3 py-2 flex justify-between items-center outline-none disabled:opacity-40"
                   wf-onclick="post('designer.toolbar', 'createPrevSibling')"
                   value=""
-                  wf-disabled="state.decoration?.blocked('createPrevSibling')"
                 >
                   <div>Before</div>
                   <div
@@ -515,7 +502,6 @@
                   class="w-full text-left px-3 py-2 flex justify-between items-center outline-none disabled:opacity-40"
                   wf-onclick="post('designer.toolbar', 'wrap')"
                   value=""
-                  wf-disabled="state.decoration?.blocked('wrap')"
                 >
                   <div>Wrap</div>
                   <div
@@ -528,7 +514,6 @@
                   class="w-full text-left px-3 py-2 flex justify-between items-center outline-none disabled:opacity-40"
                   wf-onclick="post('designer.toolbar', 'unwrap')"
                   value=""
-                  wf-disabled="state.decoration?.blocked('unwrap')"
                 >
                   <div>Unwrap</div>
                   <div
@@ -551,7 +536,6 @@
                   class="w-full text-left px-3 py-2 flex justify-between items-center outline-none disabled:opacity-40"
                   wf-onclick="post('designer.toolbar', 'pasteNextSibling')"
                   value=""
-                  wf-disabled="state.decoration?.blocked('pasteNextSibling')"
                 >
                   <div>After</div>
                   <div
@@ -564,7 +548,6 @@
                   class="w-full text-left px-3 py-2 flex justify-between items-center outline-none disabled:opacity-40"
                   wf-onclick="post('designer.toolbar', 'pastePrevSibling')"
                   value=""
-                  wf-disabled="state.decoration?.blocked('pastePrevSibling')"
                 >
                   <div>Before</div>
                   <div
@@ -577,7 +560,6 @@
                   class="w-full text-left px-3 py-2 flex justify-between items-center outline-none disabled:opacity-40"
                   wf-onclick="post('designer.toolbar', 'pasteLastChild')"
                   value=""
-                  wf-disabled="state.decoration?.blocked('pasteLastChild')"
                 >
                   <div>Last Child</div>
                   <div
@@ -590,7 +572,6 @@
                   class="w-full text-left px-3 py-2 flex justify-between items-center outline-none disabled:opacity-40"
                   wf-onclick="post('designer.toolbar', 'pasteFirstChild')"
                   value=""
-                  wf-disabled="state.decoration?.blocked('pasteFirstChild')"
                 >
                   <div>First Child</div>
                   <div
@@ -612,7 +593,6 @@
                   class="w-full text-left px-3 py-2 flex justify-between items-center outline-none disabled:opacity-40"
                   wf-onclick="post('designer.toolbar', 'changeElementId')"
                   value=""
-                  wf-disabled="state.decoration?.blocked('changeElementId')"
                 >
                   <div>ID</div>
                   <div
@@ -625,7 +605,6 @@
                   class="w-full text-left px-3 py-2 flex justify-between items-center outline-none disabled:opacity-40"
                   wf-onclick="post('designer.toolbar', 'changeElementTag')"
                   value=""
-                  wf-disabled="state.decoration?.blocked('changeElementTag')"
                 >
                   <div>Tag</div>
                   <div
@@ -638,7 +617,6 @@
                   class="w-full text-left px-3 py-2 flex justify-between items-center outline-none disabled:opacity-40"
                   wf-onclick="post('designer.toolbar', 'changeHtml')"
                   value=""
-                  wf-disabled="state.decoration?.blocked('changeHtml')"
                 >
                   <div>HTML</div>
                   <div
@@ -651,7 +629,6 @@
                   class="w-full text-left px-3 py-2 flex justify-between items-center outline-none disabled:opacity-40"
                   wf-onclick="post('designer.toolbar', 'changeInnerHtml')"
                   value=""
-                  wf-disabled="state.decoration?.blocked('changeInnerHtml')"
                 >
                   <div>Inner HTML</div>
                   <div
@@ -665,7 +642,6 @@
                   wf-if="state.designer.current.cursors[state.collab.uid]?.some?.(x =&gt; /^input|textarea$/.test(state.designer.current.map.get(x).tagName.toLowerCase()))"
                   wf-onclick="post('designer.toolbar', 'changeInputPlaceholder')"
                   value=""
-                  wf-disabled="state.decoration?.blocked('changeInputPlaceholder')"
                 >
                   <div>Placeholder</div>
                   <div
@@ -679,7 +655,6 @@
                   wf-if="state.designer.current.cursors[state.collab.uid]?.some?.(x =&gt; state.designer.current.map.get(x).tagName === 'FORM')"
                   wf-onclick="post('designer.toolbar', 'setInputValue')"
                   value=""
-                  wf-disabled="state.decoration?.blocked('setInputValue')"
                 >
                   <div>Input Value</div>
                   <div
@@ -692,7 +667,6 @@
                   wf-onclick="post('designer.toolbar', 'changeFormMethod')"
                   value=""
                   wf-if="state.designer.current.cursors[state.collab.uid]?.some?.(x =&gt; state.designer.current.map.get(x).tagName === 'FORM')"
-                  wf-disabled="state.decoration?.blocked('changeFormMethod')"
                 >
                   <div>Form Method</div>
                   <div
@@ -706,7 +680,6 @@
                   class="w-full text-left px-3 py-2 flex justify-between items-center outline-none disabled:opacity-40"
                   wf-onclick="post('designer.toolbar', 'toggleHidden')"
                   value=""
-                  wf-disabled="state.decoration?.blocked('toggleHidden')"
                 >
                   <div>Toggle hidden</div>
                   <div
@@ -719,7 +692,6 @@
                   class="w-full text-left px-3 py-2 flex justify-between items-center outline-none disabled:opacity-40"
                   wf-onclick="post('designer.toolbar', 'normalizeStylesUnion')"
                   value=""
-                  wf-disabled="state.decoration?.blocked('normalizeStylesUnion')"
                 >
                   <div>Normalize (union)</div>
                   <div
@@ -731,7 +703,6 @@
                   class="w-full text-left px-3 py-2 flex justify-between items-center outline-none disabled:opacity-40"
                   wf-onclick="post('designer.toolbar', 'normalizeStylesIntersect')"
                   value=""
-                  wf-disabled="state.decoration?.blocked('normalizeStylesIntersect')"
                 >
                   <div>Normalize (intersect)</div>
                   <div
@@ -753,7 +724,6 @@
                   class="w-full text-left px-3 py-2 flex justify-between items-center outline-none disabled:opacity-40"
                   wf-onclick="post('designer.toolbar', 'replaceTextContent')"
                   value=""
-                  wf-disabled="state.decoration?.blocked('replaceTextContent')"
                 >
                   <div>Single line</div>
                   <div
@@ -766,7 +736,6 @@
                   class="w-full text-left px-3 py-2 flex justify-between items-center outline-none disabled:opacity-40"
                   wf-onclick="post('designer.toolbar', 'replaceMultilineTextContent')"
                   value=""
-                  wf-disabled="state.decoration?.blocked('replaceMultilineTextContent')"
                 >
                   <div>Multiline</div>
                   <div
@@ -779,7 +748,6 @@
                   class="w-full text-left px-3 py-2 flex justify-between items-center outline-none disabled:opacity-40"
                   wf-onclick="post('designer.toolbar', 'changeLinkUrl')"
                   value=""
-                  wf-disabled="state.decoration?.blocked('changeLinkUrl')"
                 >
                   <div>Link URL</div>
                   <div
@@ -793,7 +761,6 @@
                   class="w-full text-left px-3 py-2 flex justify-between items-center outline-none disabled:opacity-40"
                   wf-onclick="post('designer.toolbar', 'changeMediaSrc')"
                   value=""
-                  wf-disabled="state.decoration?.blocked('changeMediaSrc')"
                 >
                   <div>Media URL</div>
                   <div
@@ -807,7 +774,6 @@
                   class="w-full text-left px-3 py-2 flex justify-between items-center outline-none disabled:opacity-40"
                   wf-onclick="post('designer.toolbar', 'changeMediaFromGallery')"
                   value=""
-                  wf-disabled="state.decoration?.blocked('changeMediaFromGallery')"
                 >
                   <div>Media Gallery</div>
                   <div
@@ -821,7 +787,6 @@
                   class="w-full text-left px-3 py-2 flex justify-between items-center outline-none disabled:opacity-40"
                   wf-onclick="post('designer.toolbar', 'changeBackgroundUrl')"
                   value=""
-                  wf-disabled="state.decoration?.blocked('changeBackgroundUrl')"
                 >
                   <div>Background URL</div>
                   <div
@@ -835,7 +800,6 @@
                   class="w-full text-left px-3 py-2 flex justify-between items-center outline-none disabled:opacity-40"
                   wf-onclick="post('designer.toolbar', 'changeBackgroundFromGallery')"
                   value=""
-                  wf-disabled="state.decoration?.blocked('changeBackgroundFromGallery')"
                 >
                   <div>Background Gallery</div>
                   <div
@@ -857,7 +821,6 @@
                   class="w-full text-left px-3 py-2 flex justify-between items-center outline-none disabled:opacity-40"
                   wf-onclick="post('designer.toolbar', 'setIfExpression')"
                   value=""
-                  wf-disabled="state.decoration?.blocked('setIfExpression')"
                 >
                   <div>Conditional</div>
                   <div
@@ -870,7 +833,6 @@
                   class="w-full text-left px-3 py-2 flex justify-between items-center outline-none disabled:opacity-40"
                   wf-onclick="post('designer.toolbar', 'setMapExpression')"
                   value=""
-                  wf-disabled="state.decoration?.blocked('setMapExpression')"
                 >
                   <div>Map</div>
                   <div
@@ -883,7 +845,6 @@
                   class="w-full text-left px-3 py-2 flex justify-between items-center outline-none disabled:opacity-40"
                   wf-onclick="post('designer.toolbar', 'setEventHandlers')"
                   value=""
-                  wf-disabled="state.decoration?.blocked('setEventHandlers')"
                 >
                   <div>Event Handlers</div>
                   <div
@@ -897,7 +858,6 @@
                   class="w-full text-left px-3 py-2 flex justify-between items-center outline-none disabled:opacity-40"
                   wf-onclick="post('designer.toolbar', 'setDisabledExpression')"
                   value=""
-                  wf-disabled="state.decoration?.blocked('setDisabledExpression')"
                 >
                   <div>Disabled</div>
                   <div
@@ -919,7 +879,6 @@
                   class="w-full text-left px-3 py-2 flex justify-between items-center outline-none disabled:opacity-40"
                   wf-onclick="post('designer.toolbar', 'changeElementTag')"
                   value=""
-                  wf-disabled="state.decoration?.blocked('changeElementTag')"
                 >
                   &lt;custom&gt;
                 </button>
@@ -927,7 +886,6 @@
                   class="w-full text-left px-3 py-2 flex justify-between items-center outline-none disabled:opacity-40"
                   wf-onclick="post('designer.toolbar', 'changeElementTag', { tag: 'div' })"
                   value=""
-                  wf-disabled="state.decoration?.blocked('changeElementTag')"
                 >
                   &lt;div&gt;
                 </button>
@@ -935,7 +893,6 @@
                   class="w-full text-left px-3 py-2 flex justify-between items-center outline-none disabled:opacity-40"
                   wf-onclick="post('designer.toolbar', 'changeElementTag', { tag: 'span' })"
                   value=""
-                  wf-disabled="state.decoration?.blocked('changeElementTag')"
                 >
                   &lt;span&gt;
                 </button>
@@ -944,7 +901,6 @@
                   wf-onclick="post('designer.toolbar', 'changeElementTag', { tag: 'a' })"
                   }=""
                   value=""
-                  wf-disabled="state.decoration?.blocked('changeElementTag')"
                 >
                   &lt;a&gt;
                 </button>
@@ -953,7 +909,6 @@
                   wf-onclick="post('designer.toolbar', 'changeElementTag', { tag: 'p' })"
                   }=""
                   value=""
-                  wf-disabled="state.decoration?.blocked('changeElementTag')"
                 >
                   &lt;p&gt;
                 </button>
@@ -961,7 +916,6 @@
                   class="w-full text-left px-3 py-2 flex justify-between items-center outline-none disabled:opacity-40"
                   wf-onclick="post('designer.toolbar', 'changeElementTag', { tag: 'button' })"
                   value=""
-                  wf-disabled="state.decoration?.blocked('changeElementTag')"
                 >
                   &lt;button&gt;
                 </button>
@@ -969,7 +923,6 @@
                   class="w-full text-left px-3 py-2 flex justify-between items-center outline-none disabled:opacity-40"
                   wf-onclick="post('designer.toolbar', 'changeElementTag', { tag: 'input' })"
                   value=""
-                  wf-disabled="state.decoration?.blocked('changeElementTag')"
                 >
                   &lt;input&gt;
                 </button>
@@ -977,7 +930,6 @@
                   class="w-full text-left px-3 py-2 flex justify-between items-center outline-none disabled:opacity-40"
                   wf-onclick="post('designer.toolbar', 'changeElementTag', { tag: 'form' })"
                   value=""
-                  wf-disabled="state.decoration?.blocked('changeElementTag')"
                 >
                   &lt;form&gt;
                 </button>
@@ -985,7 +937,6 @@
                   class="w-full text-left px-3 py-2 flex justify-between items-center outline-none disabled:opacity-40"
                   wf-onclick="post('designer.toolbar', 'changeElementTag', { tag: 'label' })"
                   value=""
-                  wf-disabled="state.decoration?.blocked('changeElementTag')"
                 >
                   &lt;label&gt;
                 </button>
@@ -993,7 +944,6 @@
                   class="w-full text-left px-3 py-2 flex justify-between items-center outline-none disabled:opacity-40"
                   wf-onclick="post('designer.toolbar', 'changeElementTag', { tag: 'textarea' })"
                   value=""
-                  wf-disabled="state.decoration?.blocked('changeElementTag')"
                 >
                   &lt;textarea&gt;
                 </button>
@@ -1001,7 +951,6 @@
                   class="w-full text-left px-3 py-2 flex justify-between items-center outline-none disabled:opacity-40"
                   wf-onclick="post('designer.toolbar', 'changeElementTag', { tag: 'ul' })"
                   value=""
-                  wf-disabled="state.decoration?.blocked('changeElementTag')"
                 >
                   &lt;ul&gt;
                 </button>
@@ -1009,7 +958,6 @@
                   class="w-full text-left px-3 py-2 flex justify-between items-center outline-none disabled:opacity-40"
                   wf-onclick="post('designer.toolbar', 'changeElementTag', { tag: 'ol' })"
                   value=""
-                  wf-disabled="state.decoration?.blocked('changeElementTag')"
                 >
                   &lt;ol&gt;
                 </button>
@@ -1017,7 +965,6 @@
                   class="w-full text-left px-3 py-2 flex justify-between items-center outline-none disabled:opacity-40"
                   wf-onclick="post('designer.toolbar', 'changeElementTag', { tag: 'li' })"
                   value=""
-                  wf-disabled="state.decoration?.blocked('changeElementTag')"
                 >
                   &lt;li&gt;
                 </button>
@@ -1025,7 +972,6 @@
                   class="w-full text-left px-3 py-2 flex justify-between items-center outline-none disabled:opacity-40"
                   wf-onclick="post('designer.toolbar', 'changeElementTag', { tag: 'img' })"
                   value=""
-                  wf-disabled="state.decoration?.blocked('changeElementTag')"
                 >
                   &lt;img&gt;
                 </button>
@@ -1033,7 +979,6 @@
                   class="w-full text-left px-3 py-2 flex justify-between items-center outline-none disabled:opacity-40"
                   wf-onclick="post('designer.toolbar', 'changeElementTag', { tag: 'section' })"
                   value=""
-                  wf-disabled="state.decoration?.blocked('changeElementTag')"
                 >
                   &lt;section&gt;
                 </button>
@@ -1041,7 +986,6 @@
                   class="w-full text-left px-3 py-2 flex justify-between items-center outline-none disabled:opacity-40"
                   wf-onclick="post('designer.toolbar', 'changeElementTag', { tag: 'article' })"
                   value=""
-                  wf-disabled="state.decoration?.blocked('changeElementTag')"
                 >
                   &lt;article&gt;
                 </button>
@@ -1049,7 +993,6 @@
                   class="w-full text-left px-3 py-2 flex justify-between items-center outline-none disabled:opacity-40"
                   wf-onclick="post('designer.toolbar', 'changeElementTag', { tag: 'header' })"
                   value=""
-                  wf-disabled="state.decoration?.blocked('changeElementTag')"
                 >
                   &lt;header&gt;
                 </button>
@@ -1057,7 +1000,6 @@
                   class="w-full text-left px-3 py-2 flex justify-between items-center outline-none disabled:opacity-40"
                   wf-onclick="post('designer.toolbar', 'changeElementTag', { tag: 'footer' })"
                   value=""
-                  wf-disabled="state.decoration?.blocked('changeElementTag')"
                 >
                   &lt;footer&gt;
                 </button>
@@ -1065,7 +1007,6 @@
                   class="w-full text-left px-3 py-2 flex justify-between items-center outline-none disabled:opacity-40"
                   wf-onclick="post('designer.toolbar', 'changeElementTag', { tag: 'nav' })"
                   value=""
-                  wf-disabled="state.decoration?.blocked('changeElementTag')"
                 >
                   &lt;nav&gt;
                 </button>
@@ -1073,7 +1014,6 @@
                   class="w-full text-left px-3 py-2 flex justify-between items-center outline-none disabled:opacity-40"
                   wf-onclick="post('designer.toolbar', 'changeElementTag', { tag: 'main' })"
                   value=""
-                  wf-disabled="state.decoration?.blocked('changeElementTag')"
                 >
                   &lt;main&gt;
                 </button>
@@ -1081,7 +1021,6 @@
                   class="w-full text-left px-3 py-2 flex justify-between items-center outline-none disabled:opacity-40"
                   wf-onclick="post('designer.toolbar', 'changeElementTag', { tag: 'h1' })"
                   value=""
-                  wf-disabled="state.decoration?.blocked('changeElementTag')"
                 >
                   &lt;h1&gt;
                 </button>
@@ -1089,7 +1028,6 @@
                   class="w-full text-left px-3 py-2 flex justify-between items-center outline-none disabled:opacity-40"
                   wf-onclick="post('designer.toolbar', 'changeElementTag', { tag: 'h2' })"
                   value=""
-                  wf-disabled="state.decoration?.blocked('changeElementTag')"
                 >
                   &lt;h2&gt;
                 </button>
@@ -1097,7 +1035,6 @@
                   class="w-full text-left px-3 py-2 flex justify-between items-center outline-none disabled:opacity-40"
                   wf-onclick="post('designer.toolbar', 'changeElementTag', { tag: 'h3' })"
                   value=""
-                  wf-disabled="state.decoration?.blocked('changeElementTag')"
                 >
                   &lt;h3&gt;
                 </button>
@@ -1105,7 +1042,6 @@
                   class="w-full text-left px-3 py-2 flex justify-between items-center outline-none disabled:opacity-40"
                   wf-onclick="post('designer.toolbar', 'changeElementTag', { tag: 'h4' })"
                   value=""
-                  wf-disabled="state.decoration?.blocked('changeElementTag')"
                 >
                   &lt;h4&gt;
                 </button>
@@ -1113,7 +1049,6 @@
                   class="w-full text-left px-3 py-2 flex justify-between items-center outline-none disabled:opacity-40"
                   wf-onclick="post('designer.toolbar', 'changeElementTag', { tag: 'h5' })"
                   value=""
-                  wf-disabled="state.decoration?.blocked('changeElementTag')"
                 >
                   &lt;h5&gt;
                 </button>
@@ -1121,7 +1056,6 @@
                   class="w-full text-left px-3 py-2 flex justify-between items-center outline-none disabled:opacity-40"
                   wf-onclick="post('designer.toolbar', 'changeElementTag', { tag: 'h6' })"
                   value=""
-                  wf-disabled="state.decoration?.blocked('changeElementTag')"
                 >
                   &lt;h6&gt;
                 </button>
@@ -1129,7 +1063,6 @@
                   class="w-full text-left px-3 py-2 flex justify-between items-center outline-none disabled:opacity-40"
                   wf-onclick="post('designer.toolbar', 'changeElementTag', { tag: 'br' })"
                   value=""
-                  wf-disabled="state.decoration?.blocked('changeElementTag')"
                 >
                   &lt;br&gt;
                 </button>
@@ -1137,7 +1070,6 @@
                   class="w-full text-left px-3 py-2 flex justify-between items-center outline-none disabled:opacity-40"
                   wf-onclick="post('designer.toolbar', 'changeElementTag', { tag: 'hr' })"
                   value=""
-                  wf-disabled="state.decoration?.blocked('changeElementTag')"
                 >
                   &lt;hr&gt;
                 </button>
@@ -1145,7 +1077,6 @@
                   class="w-full text-left px-3 py-2 flex justify-between items-center outline-none disabled:opacity-40"
                   wf-onclick="post('designer.toolbar', 'changeElementTag', { tag: 'table' })"
                   value=""
-                  wf-disabled="state.decoration?.blocked('changeElementTag')"
                 >
                   &lt;table&gt;
                 </button>
@@ -1153,7 +1084,6 @@
                   class="w-full text-left px-3 py-2 flex justify-between items-center outline-none disabled:opacity-40"
                   wf-onclick="post('designer.toolbar', 'changeElementTag', { tag: 'thead' })"
                   value=""
-                  wf-disabled="state.decoration?.blocked('changeElementTag')"
                 >
                   &lt;thead&gt;
                 </button>
@@ -1161,7 +1091,6 @@
                   class="w-full text-left px-3 py-2 flex justify-between items-center outline-none disabled:opacity-40"
                   wf-onclick="post('designer.toolbar', 'changeElementTag', { tag: 'tbody' })"
                   value=""
-                  wf-disabled="state.decoration?.blocked('changeElementTag')"
                 >
                   &lt;tbody&gt;
                 </button>
@@ -1169,7 +1098,6 @@
                   class="w-full text-left px-3 py-2 flex justify-between items-center outline-none disabled:opacity-40"
                   wf-onclick="post('designer.toolbar', 'changeElementTag', { tag: 'tr' })"
                   value=""
-                  wf-disabled="state.decoration?.blocked('changeElementTag')"
                 >
                   &lt;tr&gt;
                 </button>
@@ -1177,7 +1105,6 @@
                   class="w-full text-left px-3 py-2 flex justify-between items-center outline-none disabled:opacity-40"
                   wf-onclick="post('designer.toolbar', 'changeElementTag', { tag: 'td' })"
                   value=""
-                  wf-disabled="state.decoration?.blocked('changeElementTag')"
                 >
                   &lt;td&gt;
                 </button>
@@ -1185,7 +1112,6 @@
                   class="w-full text-left px-3 py-2 flex justify-between items-center outline-none disabled:opacity-40"
                   wf-onclick="post('designer.toolbar', 'changeElementTag', { tag: 'th' })"
                   value=""
-                  wf-disabled="state.decoration?.blocked('changeElementTag')"
                 >
                   &lt;th&gt;
                 </button>
@@ -1302,7 +1228,6 @@
                     class="w-full text-left px-3 py-2 flex justify-between items-center outline-none disabled:opacity-40"
                     wf-onclick="post('designer.toolbar', 'toggleCssClass', { cls: null, conflict: 'gfont' })"
                     value=""
-                    wf-disabled="state.decoration?.blocked('toggleCssClass')"
                   >
                     <div>Unset</div></button
                   ><button
@@ -1353,7 +1278,6 @@
                     wf-if="!/display|handwriting/i.test(state.designer.gfontCategory)"
                     wf-onclick="post('designer.toolbar', 'toggleCssClass', { cls: { 'Sans-serif': 'font-sans', Serif: 'font-serif', Monospace: 'font-mono' }[state.designer.gfontCategory], conflict: 'gfont' })"
                     value=""
-                    wf-disabled="state.decoration?.blocked('toggleCssClass')"
                   >
                     <div>Use default</div>
                     <div
@@ -1376,7 +1300,6 @@
                     wf-onattach="post('designer.gfontSample', _1, x.name)"
                     wf-onclick="post('designer.toolbar', 'toggleCssClass', { cls: `gfont-[${x.name.replaceAll(' ', '_')}]`, conflict: 'gfont' })"
                     value=""
-                    wf-disabled="state.decoration?.blocked('toggleCssClass')"
                   >
                     <div>{{x.name}}</div>
                     <div
@@ -1399,7 +1322,6 @@
                   class="w-full text-left px-3 py-2 flex justify-between items-center outline-none disabled:opacity-40"
                   wf-onclick="post('designer.toolbar', 'toggleCssClass', { cls: 'text-xs', conflict: 'textSize' })"
                   value=""
-                  wf-disabled="state.decoration?.blocked('toggleCssClass')"
                 >
                   <div>Extra Small</div>
                   <div
@@ -1413,7 +1335,6 @@
                   class="w-full text-left px-3 py-2 flex justify-between items-center outline-none disabled:opacity-40"
                   wf-onclick="post('designer.toolbar', 'toggleCssClass', { cls: 'text-sm', conflict: 'textSize' })"
                   value=""
-                  wf-disabled="state.decoration?.blocked('toggleCssClass')"
                 >
                   <div>Small</div>
                   <div
@@ -1427,7 +1348,6 @@
                   class="w-full text-left px-3 py-2 flex justify-between items-center outline-none disabled:opacity-40"
                   wf-onclick="post('designer.toolbar', 'toggleCssClass', { cls: 'text-base', conflict: 'textSize' })"
                   value=""
-                  wf-disabled="state.decoration?.blocked('toggleCssClass')"
                 >
                   <div>Base</div>
                   <div
@@ -1441,7 +1361,6 @@
                   class="w-full text-left px-3 py-2 flex justify-between items-center outline-none disabled:opacity-40"
                   wf-onclick="post('designer.toolbar', 'toggleCssClass', { cls: 'text-md', conflict: 'textSize' })"
                   value=""
-                  wf-disabled="state.decoration?.blocked('toggleCssClass')"
                 >
                   <div>Medium</div>
                   <div
@@ -1455,7 +1374,6 @@
                   class="w-full text-left px-3 py-2 flex justify-between items-center outline-none disabled:opacity-40"
                   wf-onclick="post('designer.toolbar', 'toggleCssClass', { cls: 'text-lg', conflict: 'textSize' })"
                   value=""
-                  wf-disabled="state.decoration?.blocked('toggleCssClass')"
                 >
                   <div>Large</div>
                   <div
@@ -1469,7 +1387,6 @@
                   class="w-full text-left px-3 py-2 flex justify-between items-center outline-none disabled:opacity-40"
                   wf-onclick="post('designer.toolbar', 'toggleCssClass', { cls: 'text-xl', conflict: 'textSize' })"
                   value=""
-                  wf-disabled="state.decoration?.blocked('toggleCssClass')"
                 >
                   <div>Extra Large</div>
                   <div
@@ -1483,7 +1400,6 @@
                   class="w-full text-left px-3 py-2 flex justify-between items-center outline-none disabled:opacity-40"
                   wf-onclick="post('designer.toolbar', 'toggleCssClass', { cls: 'text-2xl', conflict: 'textSize' })"
                   value=""
-                  wf-disabled="state.decoration?.blocked('toggleCssClass')"
                 >
                   <div>2 Extra Large</div>
                   <div
@@ -1497,7 +1413,6 @@
                   class="w-full text-left px-3 py-2 flex justify-between items-center outline-none disabled:opacity-40"
                   wf-onclick="post('designer.toolbar', 'toggleCssClass', { cls: 'text-3xl', conflict: 'textSize' })"
                   value=""
-                  wf-disabled="state.decoration?.blocked('toggleCssClass')"
                 >
                   <div>3 Extra Large</div>
                   <div
@@ -1511,7 +1426,6 @@
                   class="w-full text-left px-3 py-2 flex justify-between items-center outline-none disabled:opacity-40"
                   wf-onclick="post('designer.toolbar', 'toggleCssClass', { cls: 'text-4xl', conflict: 'textSize' })"
                   value=""
-                  wf-disabled="state.decoration?.blocked('toggleCssClass')"
                 >
                   <div>4 Extra Large</div>
                   <div
@@ -1525,7 +1439,6 @@
                   class="w-full text-left px-3 py-2 flex justify-between items-center outline-none disabled:opacity-40"
                   wf-onclick="post('designer.toolbar', 'toggleCssClass', { cls: 'text-5xl', conflict: 'textSize' })"
                   value=""
-                  wf-disabled="state.decoration?.blocked('toggleCssClass')"
                 >
                   <div>5 Extra Large</div>
                   <div
@@ -1539,7 +1452,6 @@
                   class="w-full text-left px-3 py-2 flex justify-between items-center outline-none disabled:opacity-40"
                   wf-onclick="post('designer.toolbar', 'toggleCssClass', { cls: 'text-6xl', conflict: 'textSize' })"
                   value=""
-                  wf-disabled="state.decoration?.blocked('toggleCssClass')"
                 >
                   <div>6 Extra Large</div>
                   <div
@@ -1553,7 +1465,6 @@
                   class="w-full text-left px-3 py-2 flex justify-between items-center outline-none disabled:opacity-40"
                   wf-onclick="post('designer.toolbar', 'toggleCssClass', { cls: 'text-7xl', conflict: 'textSize' })"
                   value=""
-                  wf-disabled="state.decoration?.blocked('toggleCssClass')"
                 >
                   <div>7 Extra Large</div>
                   <div
@@ -1575,7 +1486,6 @@
                   class="w-full text-left px-3 py-2 flex justify-between items-center outline-none disabled:opacity-40"
                   wf-onclick="post('designer.toolbar', 'toggleCssClass', { cls: 'font-thin', conflict: 'fontWeight' })"
                   value=""
-                  wf-disabled="state.decoration?.blocked('toggleCssClass')"
                 >
                   <div>Thin</div>
                   <div
@@ -1588,7 +1498,6 @@
                   class="w-full text-left px-3 py-2 flex justify-between items-center outline-none disabled:opacity-40"
                   wf-onclick="post('designer.toolbar', 'toggleCssClass', { cls: 'font-extralight', conflict: 'fontWeight' })"
                   value=""
-                  wf-disabled="state.decoration?.blocked('toggleCssClass')"
                 >
                   <div>Extra Light</div>
                   <div
@@ -1601,7 +1510,6 @@
                   class="w-full text-left px-3 py-2 flex justify-between items-center outline-none disabled:opacity-40"
                   wf-onclick="post('designer.toolbar', 'toggleCssClass', { cls: 'font-light', conflict: 'fontWeight' })"
                   value=""
-                  wf-disabled="state.decoration?.blocked('toggleCssClass')"
                 >
                   <div>Light</div>
                   <div
@@ -1614,7 +1522,6 @@
                   class="w-full text-left px-3 py-2 flex justify-between items-center outline-none disabled:opacity-40"
                   wf-onclick="post('designer.toolbar', 'toggleCssClass', { cls: 'font-normal', conflict: 'fontWeight' })"
                   value=""
-                  wf-disabled="state.decoration?.blocked('toggleCssClass')"
                 >
                   <div>Normal</div>
                   <div
@@ -1627,7 +1534,6 @@
                   class="w-full text-left px-3 py-2 flex justify-between items-center outline-none disabled:opacity-40"
                   wf-onclick="post('designer.toolbar', 'toggleCssClass', { cls: 'font-medium', conflict: 'fontWeight' })"
                   value=""
-                  wf-disabled="state.decoration?.blocked('toggleCssClass')"
                 >
                   <div>Medium</div>
                   <div
@@ -1640,7 +1546,6 @@
                   class="w-full text-left px-3 py-2 flex justify-between items-center outline-none disabled:opacity-40"
                   wf-onclick="post('designer.toolbar', 'toggleCssClass', { cls: 'font-semibold', conflict: 'fontWeight' })"
                   value=""
-                  wf-disabled="state.decoration?.blocked('toggleCssClass')"
                 >
                   <div>Semibold</div>
                   <div
@@ -1653,7 +1558,6 @@
                   class="w-full text-left px-3 py-2 flex justify-between items-center outline-none disabled:opacity-40"
                   wf-onclick="post('designer.toolbar', 'toggleCssClass', { cls: 'font-bold', conflict: 'fontWeight' })"
                   value=""
-                  wf-disabled="state.decoration?.blocked('toggleCssClass')"
                 >
                   <div>Bold</div>
                   <div
@@ -1666,7 +1570,6 @@
                   class="w-full text-left px-3 py-2 flex justify-between items-center outline-none disabled:opacity-40"
                   wf-onclick="post('designer.toolbar', 'toggleCssClass', { cls: 'italic', conflict: 'italic' })"
                   value=""
-                  wf-disabled="state.decoration?.blocked('toggleCssClass')"
                 >
                   <div>Italic</div>
                   <div
@@ -1679,7 +1582,6 @@
                   class="w-full text-left px-3 py-2 flex justify-between items-center outline-none disabled:opacity-40"
                   wf-onclick="post('designer.toolbar', 'toggleCssClass', { cls: 'not-italic', conflict: 'italic' })"
                   value=""
-                  wf-disabled="state.decoration?.blocked('toggleCssClass')"
                 >
                   <div>Not Italic</div>
                   <div
@@ -1692,7 +1594,6 @@
                   class="w-full text-left px-3 py-2 flex justify-between items-center outline-none disabled:opacity-40"
                   wf-onclick="post('designer.toolbar', 'toggleCssClass', { cls: 'underline', conflict: 'decoration' })"
                   value=""
-                  wf-disabled="state.decoration?.blocked('toggleCssClass')"
                 >
                   <div>Underline</div>
                   <div
@@ -1705,7 +1606,6 @@
                   class="w-full text-left px-3 py-2 flex justify-between items-center outline-none disabled:opacity-40"
                   wf-onclick="post('designer.toolbar', 'toggleCssClass', { cls: 'line-through', conflict: 'decoration' })"
                   value=""
-                  wf-disabled="state.decoration?.blocked('toggleCssClass')"
                 >
                   <div>Line Through</div>
                   <div
@@ -1727,7 +1627,6 @@
                   class="w-full text-left px-3 py-2 flex justify-between items-center outline-none disabled:opacity-40"
                   wf-onclick="post('designer.toolbar', 'toggleCssClass', { cls: 'tracking-tighter', conflict: 'tracking' })"
                   value=""
-                  wf-disabled="state.decoration?.blocked('toggleCssClass')"
                 >
                   <div>Tighter</div>
                   <div
@@ -1741,7 +1640,6 @@
                   class="w-full text-left px-3 py-2 flex justify-between items-center outline-none disabled:opacity-40"
                   wf-onclick="post('designer.toolbar', 'toggleCssClass', { cls: 'tracking-tight', conflict: 'tracking' })"
                   value=""
-                  wf-disabled="state.decoration?.blocked('toggleCssClass')"
                 >
                   <div>Tight</div>
                   <div
@@ -1755,7 +1653,6 @@
                   class="w-full text-left px-3 py-2 flex justify-between items-center outline-none disabled:opacity-40"
                   wf-onclick="post('designer.toolbar', 'toggleCssClass', { cls: 'tracking-normal', conflict: 'tracking' })"
                   value=""
-                  wf-disabled="state.decoration?.blocked('toggleCssClass')"
                 >
                   <div>Normal</div>
                   <div
@@ -1769,7 +1666,6 @@
                   class="w-full text-left px-3 py-2 flex justify-between items-center outline-none disabled:opacity-40"
                   wf-onclick="post('designer.toolbar', 'toggleCssClass', { cls: 'tracking-wide', conflict: 'tracking' })"
                   value=""
-                  wf-disabled="state.decoration?.blocked('toggleCssClass')"
                 >
                   <div>Wide</div>
                   <div
@@ -1783,7 +1679,6 @@
                   class="w-full text-left px-3 py-2 flex justify-between items-center outline-none disabled:opacity-40"
                   wf-onclick="post('designer.toolbar', 'toggleCssClass', { cls: 'tracking-wider', conflict: 'tracking' })"
                   value=""
-                  wf-disabled="state.decoration?.blocked('toggleCssClass')"
                 >
                   <div>Wider</div>
                   <div
@@ -1797,7 +1692,6 @@
                   class="w-full text-left px-3 py-2 flex justify-between items-center outline-none disabled:opacity-40"
                   wf-onclick="post('designer.toolbar', 'toggleCssClass', { cls: 'tracking-widest', conflict: 'tracking' })"
                   value=""
-                  wf-disabled="state.decoration?.blocked('toggleCssClass')"
                 >
                   <div>Widest</div>
                   <div
@@ -1820,7 +1714,6 @@
                     class="w-full text-left px-3 py-2 flex justify-between items-center outline-none disabled:opacity-40"
                     wf-onclick="post('designer.toolbar', 'toggleHue', { hue: 'red' })"
                     value=""
-                    wf-disabled="state.decoration?.blocked('toggleHue')"
                   >
                     <div class="flex items-center gap-3">
                       <div class="w-3 h-3 rounded bg-red-500 min-h-0"></div>
@@ -1837,7 +1730,6 @@
                     class="w-full text-left px-3 py-2 flex justify-between items-center outline-none disabled:opacity-40"
                     wf-onclick="post('designer.toolbar', 'toggleHue', { hue: 'orange' })"
                     value=""
-                    wf-disabled="state.decoration?.blocked('toggleHue')"
                   >
                     <div class="flex items-center gap-3">
                       <div class="w-3 h-3 rounded bg-orange-500 min-h-0"></div>
@@ -1854,7 +1746,6 @@
                     class="w-full text-left px-3 py-2 flex justify-between items-center outline-none disabled:opacity-40"
                     wf-onclick="post('designer.toolbar', 'toggleHue', { hue: 'amber' })"
                     value=""
-                    wf-disabled="state.decoration?.blocked('toggleHue')"
                   >
                     <div class="flex items-center gap-3">
                       <div class="w-3 h-3 rounded bg-amber-500 min-h-0"></div>
@@ -1871,7 +1762,6 @@
                     class="w-full text-left px-3 py-2 flex justify-between items-center outline-none disabled:opacity-40"
                     wf-onclick="post('designer.toolbar', 'toggleHue', { hue: 'yellow' })"
                     value=""
-                    wf-disabled="state.decoration?.blocked('toggleHue')"
                   >
                     <div class="flex items-center gap-3">
                       <div class="w-3 h-3 rounded bg-yellow-500 min-h-0"></div>
@@ -1888,7 +1778,6 @@
                     class="w-full text-left px-3 py-2 flex justify-between items-center outline-none disabled:opacity-40"
                     wf-onclick="post('designer.toolbar', 'toggleHue', { hue: 'lime' })"
                     value=""
-                    wf-disabled="state.decoration?.blocked('toggleHue')"
                   >
                     <div class="flex items-center gap-3">
                       <div class="w-3 h-3 rounded bg-lime-500 min-h-0"></div>
@@ -1905,7 +1794,6 @@
                     class="w-full text-left px-3 py-2 flex justify-between items-center outline-none disabled:opacity-40"
                     wf-onclick="post('designer.toolbar', 'toggleHue', { hue: 'green' })"
                     value=""
-                    wf-disabled="state.decoration?.blocked('toggleHue')"
                   >
                     <div class="flex items-center gap-3">
                       <div class="w-3 h-3 rounded bg-green-500 min-h-0"></div>
@@ -1922,7 +1810,6 @@
                     class="w-full text-left px-3 py-2 flex justify-between items-center outline-none disabled:opacity-40"
                     wf-onclick="post('designer.toolbar', 'toggleHue', { hue: 'emerald' })"
                     value=""
-                    wf-disabled="state.decoration?.blocked('toggleHue')"
                   >
                     <div class="flex items-center gap-3">
                       <div class="w-3 h-3 rounded bg-emerald-500 min-h-0"></div>
@@ -1939,7 +1826,6 @@
                     class="w-full text-left px-3 py-2 flex justify-between items-center outline-none disabled:opacity-40"
                     wf-onclick="post('designer.toolbar', 'toggleHue', { hue: 'teal' })"
                     value=""
-                    wf-disabled="state.decoration?.blocked('toggleHue')"
                   >
                     <div class="flex items-center gap-3">
                       <div class="w-3 h-3 rounded bg-teal-500 min-h-0"></div>
@@ -1956,7 +1842,6 @@
                     class="w-full text-left px-3 py-2 flex justify-between items-center outline-none disabled:opacity-40"
                     wf-onclick="post('designer.toolbar', 'toggleHue', { hue: 'cyan' })"
                     value=""
-                    wf-disabled="state.decoration?.blocked('toggleHue')"
                   >
                     <div class="flex items-center gap-3">
                       <div class="w-3 h-3 rounded bg-cyan-500 min-h-0"></div>
@@ -1973,7 +1858,6 @@
                     class="w-full text-left px-3 py-2 flex justify-between items-center outline-none disabled:opacity-40"
                     wf-onclick="post('designer.toolbar', 'toggleHue', { hue: 'sky' })"
                     value=""
-                    wf-disabled="state.decoration?.blocked('toggleHue')"
                   >
                     <div class="flex items-center gap-3">
                       <div class="w-3 h-3 rounded bg-sky-500 min-h-0"></div>
@@ -1990,7 +1874,6 @@
                     class="w-full text-left px-3 py-2 flex justify-between items-center outline-none disabled:opacity-40"
                     wf-onclick="post('designer.toolbar', 'toggleHue', { hue: 'blue' })"
                     value=""
-                    wf-disabled="state.decoration?.blocked('toggleHue')"
                   >
                     <div class="flex items-center gap-3">
                       <div class="w-3 h-3 rounded bg-blue-500 min-h-0"></div>
@@ -2007,7 +1890,6 @@
                     class="w-full text-left px-3 py-2 flex justify-between items-center outline-none disabled:opacity-40"
                     wf-onclick="post('designer.toolbar', 'toggleHue', { hue: 'indigo' })"
                     value=""
-                    wf-disabled="state.decoration?.blocked('toggleHue')"
                   >
                     <div class="flex items-center gap-3">
                       <div class="w-3 h-3 rounded bg-indigo-500 min-h-0"></div>
@@ -2024,7 +1906,6 @@
                     class="w-full text-left px-3 py-2 flex justify-between items-center outline-none disabled:opacity-40"
                     wf-onclick="post('designer.toolbar', 'toggleHue', { hue: 'violet' })"
                     value=""
-                    wf-disabled="state.decoration?.blocked('toggleHue')"
                   >
                     <div class="flex items-center gap-3">
                       <div class="w-3 h-3 rounded bg-violet-500 min-h-0"></div>
@@ -2041,7 +1922,6 @@
                     class="w-full text-left px-3 py-2 flex justify-between items-center outline-none disabled:opacity-40"
                     wf-onclick="post('designer.toolbar', 'toggleHue', { hue: 'purple' })"
                     value=""
-                    wf-disabled="state.decoration?.blocked('toggleHue')"
                   >
                     <div class="flex items-center gap-3">
                       <div class="w-3 h-3 rounded bg-purple-500 min-h-0"></div>
@@ -2058,7 +1938,6 @@
                     class="w-full text-left px-3 py-2 flex justify-between items-center outline-none disabled:opacity-40"
                     wf-onclick="post('designer.toolbar', 'toggleHue', { hue: 'fuchsia' })"
                     value=""
-                    wf-disabled="state.decoration?.blocked('toggleHue')"
                   >
                     <div class="flex items-center gap-3">
                       <div class="w-3 h-3 rounded bg-fuchsia-500 min-h-0"></div>
@@ -2075,7 +1954,6 @@
                     class="w-full text-left px-3 py-2 flex justify-between items-center outline-none disabled:opacity-40"
                     wf-onclick="post('designer.toolbar', 'toggleHue', { hue: 'pink' })"
                     value=""
-                    wf-disabled="state.decoration?.blocked('toggleHue')"
                   >
                     <div class="flex items-center gap-3">
                       <div class="w-3 h-3 rounded bg-pink-500 min-h-0"></div>
@@ -2092,7 +1970,6 @@
                     class="w-full text-left px-3 py-2 flex justify-between items-center outline-none disabled:opacity-40"
                     wf-onclick="post('designer.toolbar', 'toggleHue', { hue: 'rose' })"
                     value=""
-                    wf-disabled="state.decoration?.blocked('toggleHue')"
                   >
                     <div class="flex items-center gap-3">
                       <div class="w-3 h-3 rounded bg-rose-500 min-h-0"></div>
@@ -2109,7 +1986,6 @@
                     class="w-full text-left px-3 py-2 flex justify-between items-center outline-none disabled:opacity-40"
                     wf-onclick="post('designer.toolbar', 'toggleHue', { hue: 'slate' })"
                     value=""
-                    wf-disabled="state.decoration?.blocked('toggleHue')"
                   >
                     <div class="flex items-center gap-3">
                       <div class="w-3 h-3 rounded bg-slate-500 min-h-0"></div>
@@ -2126,7 +2002,6 @@
                     class="w-full text-left px-3 py-2 flex justify-between items-center outline-none disabled:opacity-40"
                     wf-onclick="post('designer.toolbar', 'toggleHue', { hue: 'gray' })"
                     value=""
-                    wf-disabled="state.decoration?.blocked('toggleHue')"
                   >
                     <div class="flex items-center gap-3">
                       <div class="w-3 h-3 rounded bg-gray-500 min-h-0"></div>
@@ -2143,7 +2018,6 @@
                     class="w-full text-left px-3 py-2 flex justify-between items-center outline-none disabled:opacity-40"
                     wf-onclick="post('designer.toolbar', 'toggleHue', { hue: 'zinc' })"
                     value=""
-                    wf-disabled="state.decoration?.blocked('toggleHue')"
                   >
                     <div class="flex items-center gap-3">
                       <div class="w-3 h-3 rounded bg-zinc-500 min-h-0"></div>
@@ -2160,7 +2034,6 @@
                     class="w-full text-left px-3 py-2 flex justify-between items-center outline-none disabled:opacity-40"
                     wf-onclick="post('designer.toolbar', 'toggleHue', { hue: 'neutral' })"
                     value=""
-                    wf-disabled="state.decoration?.blocked('toggleHue')"
                   >
                     <div class="flex items-center gap-3">
                       <div class="w-3 h-3 rounded bg-neutral-500 min-h-0"></div>
@@ -2177,7 +2050,6 @@
                     class="w-full text-left px-3 py-2 flex justify-between items-center outline-none disabled:opacity-40"
                     wf-onclick="post('designer.toolbar', 'toggleHue', { hue: 'stone' })"
                     value=""
-                    wf-disabled="state.decoration?.blocked('toggleHue')"
                   >
                     <div class="flex items-center gap-3">
                       <div class="w-3 h-3 rounded bg-stone-500 min-h-0"></div>
@@ -2204,7 +2076,6 @@
                   class="w-full text-left px-3 py-2 flex justify-between items-center outline-none disabled:opacity-40"
                   wf-onclick="post('designer.toolbar', 'setShade', { shade: 50 })"
                   value=""
-                  wf-disabled="state.decoration?.blocked('setShade')"
                 >
                   <div class="flex items-center gap-3">
                     <div
@@ -2224,7 +2095,6 @@
                   class="w-full text-left px-3 py-2 flex justify-between items-center outline-none disabled:opacity-40"
                   wf-onclick="post('designer.toolbar', 'setShade', { shade: 100 })"
                   value=""
-                  wf-disabled="state.decoration?.blocked('setShade')"
                 >
                   <div class="flex items-center gap-3">
                     <div
@@ -2244,7 +2114,6 @@
                   class="w-full text-left px-3 py-2 flex justify-between items-center outline-none disabled:opacity-40"
                   wf-onclick="post('designer.toolbar', 'setShade', { shade: 200 })"
                   value=""
-                  wf-disabled="state.decoration?.blocked('setShade')"
                 >
                   <div class="flex items-center gap-3">
                     <div
@@ -2264,7 +2133,6 @@
                   class="w-full text-left px-3 py-2 flex justify-between items-center outline-none disabled:opacity-40"
                   wf-onclick="post('designer.toolbar', 'setShade', { shade: 300 })"
                   value=""
-                  wf-disabled="state.decoration?.blocked('setShade')"
                 >
                   <div class="flex items-center gap-3">
                     <div
@@ -2284,7 +2152,6 @@
                   class="w-full text-left px-3 py-2 flex justify-between items-center outline-none disabled:opacity-40"
                   wf-onclick="post('designer.toolbar', 'setShade', { shade: 400 })"
                   value=""
-                  wf-disabled="state.decoration?.blocked('setShade')"
                 >
                   <div class="flex items-center gap-3">
                     <div
@@ -2304,7 +2171,6 @@
                   class="w-full text-left px-3 py-2 flex justify-between items-center outline-none disabled:opacity-40"
                   wf-onclick="post('designer.toolbar', 'setShade', { shade: 500 })"
                   value=""
-                  wf-disabled="state.decoration?.blocked('setShade')"
                 >
                   <div class="flex items-center gap-3">
                     <div
@@ -2324,7 +2190,6 @@
                   class="w-full text-left px-3 py-2 flex justify-between items-center outline-none disabled:opacity-40"
                   wf-onclick="post('designer.toolbar', 'setShade', { shade: 600 })"
                   value=""
-                  wf-disabled="state.decoration?.blocked('setShade')"
                 >
                   <div class="flex items-center gap-3">
                     <div
@@ -2344,7 +2209,6 @@
                   class="w-full text-left px-3 py-2 flex justify-between items-center outline-none disabled:opacity-40"
                   wf-onclick="post('designer.toolbar', 'setShade', { shade: 700 })"
                   value=""
-                  wf-disabled="state.decoration?.blocked('setShade')"
                 >
                   <div class="flex items-center gap-3">
                     <div
@@ -2364,7 +2228,6 @@
                   class="w-full text-left px-3 py-2 flex justify-between items-center outline-none disabled:opacity-40"
                   wf-onclick="post('designer.toolbar', 'setShade', { shade: 800 })"
                   value=""
-                  wf-disabled="state.decoration?.blocked('setShade')"
                 >
                   <div class="flex items-center gap-3">
                     <div
@@ -2384,7 +2247,6 @@
                   class="w-full text-left px-3 py-2 flex justify-between items-center outline-none disabled:opacity-40"
                   wf-onclick="post('designer.toolbar', 'setShade', { shade: 900 })"
                   value=""
-                  wf-disabled="state.decoration?.blocked('setShade')"
                 >
                   <div class="flex items-center gap-3">
                     <div
@@ -2404,7 +2266,6 @@
                   class="w-full text-left px-3 py-2 flex justify-between items-center outline-none disabled:opacity-40"
                   wf-onclick="post('designer.toolbar', 'setShade', { shade: 950 })"
                   value=""
-                  wf-disabled="state.decoration?.blocked('setShade')"
                 >
                   <div class="flex items-center gap-3">
                     <div
@@ -2433,7 +2294,6 @@
                     class="w-full text-left px-3 py-2 flex justify-between items-center outline-none *:hover:bg-[#091017] disabled:opacity-40"
                     wf-onclick="post('designer.toolbar', 'toggleBgHue', { hue: 'red' })"
                     value=""
-                    wf-disabled="state.decoration?.blocked('toggleBgHue')"
                   >
                     <div class="flex items-center gap-3">
                       <div class="w-3 h-3 rounded bg-red-500 min-h-0"></div>
@@ -2450,7 +2310,6 @@
                     class="w-full text-left px-3 py-2 flex justify-between items-center outline-none disabled:opacity-40"
                     wf-onclick="post('designer.toolbar', 'toggleBgHue', { hue: 'orange' })"
                     value=""
-                    wf-disabled="state.decoration?.blocked('toggleBgHue')"
                   >
                     <div class="flex items-center gap-3">
                       <div class="w-3 h-3 rounded bg-orange-500 min-h-0"></div>
@@ -2467,7 +2326,6 @@
                     class="w-full text-left px-3 py-2 flex justify-between items-center outline-none disabled:opacity-40"
                     wf-onclick="post('designer.toolbar', 'toggleBgHue', { hue: 'amber' })"
                     value=""
-                    wf-disabled="state.decoration?.blocked('toggleBgHue')"
                   >
                     <div class="flex items-center gap-3">
                       <div class="w-3 h-3 rounded bg-amber-500 min-h-0"></div>
@@ -2484,7 +2342,6 @@
                     class="w-full text-left px-3 py-2 flex justify-between items-center outline-none disabled:opacity-40"
                     wf-onclick="post('designer.toolbar', 'toggleBgHue', { hue: 'yellow' })"
                     value=""
-                    wf-disabled="state.decoration?.blocked('toggleBgHue')"
                   >
                     <div class="flex items-center gap-3">
                       <div class="w-3 h-3 rounded bg-yellow-500 min-h-0"></div>
@@ -2501,7 +2358,6 @@
                     class="w-full text-left px-3 py-2 flex justify-between items-center outline-none disabled:opacity-40"
                     wf-onclick="post('designer.toolbar', 'toggleBgHue', { hue: 'lime' })"
                     value=""
-                    wf-disabled="state.decoration?.blocked('toggleBgHue')"
                   >
                     <div class="flex items-center gap-3">
                       <div class="w-3 h-3 rounded bg-lime-500 min-h-0"></div>
@@ -2518,7 +2374,6 @@
                     class="w-full text-left px-3 py-2 flex justify-between items-center outline-none disabled:opacity-40"
                     wf-onclick="post('designer.toolbar', 'toggleBgHue', { hue: 'green' })"
                     value=""
-                    wf-disabled="state.decoration?.blocked('toggleBgHue')"
                   >
                     <div class="flex items-center gap-3">
                       <div class="w-3 h-3 rounded bg-green-500 min-h-0"></div>
@@ -2535,7 +2390,6 @@
                     class="w-full text-left px-3 py-2 flex justify-between items-center outline-none disabled:opacity-40"
                     wf-onclick="post('designer.toolbar', 'toggleBgHue', { hue: 'emerald' })"
                     value=""
-                    wf-disabled="state.decoration?.blocked('toggleBgHue')"
                   >
                     <div class="flex items-center gap-3">
                       <div class="w-3 h-3 rounded bg-emerald-500 min-h-0"></div>
@@ -2552,7 +2406,6 @@
                     class="w-full text-left px-3 py-2 flex justify-between items-center outline-none disabled:opacity-40"
                     wf-onclick="post('designer.toolbar', 'toggleBgHue', { hue: 'teal' })"
                     value=""
-                    wf-disabled="state.decoration?.blocked('toggleBgHue')"
                   >
                     <div class="flex items-center gap-3">
                       <div class="w-3 h-3 rounded bg-teal-500 min-h-0"></div>
@@ -2569,7 +2422,6 @@
                     class="w-full text-left px-3 py-2 flex justify-between items-center outline-none disabled:opacity-40"
                     wf-onclick="post('designer.toolbar', 'toggleBgHue', { hue: 'cyan' })"
                     value=""
-                    wf-disabled="state.decoration?.blocked('toggleBgHue')"
                   >
                     <div class="flex items-center gap-3">
                       <div class="w-3 h-3 rounded bg-cyan-500 min-h-0"></div>
@@ -2586,7 +2438,6 @@
                     class="w-full text-left px-3 py-2 flex justify-between items-center outline-none disabled:opacity-40"
                     wf-onclick="post('designer.toolbar', 'toggleBgHue', { hue: 'sky' })"
                     value=""
-                    wf-disabled="state.decoration?.blocked('toggleBgHue')"
                   >
                     <div class="flex items-center gap-3">
                       <div class="w-3 h-3 rounded bg-sky-500 min-h-0"></div>
@@ -2603,7 +2454,6 @@
                     class="w-full text-left px-3 py-2 flex justify-between items-center outline-none disabled:opacity-40"
                     wf-onclick="post('designer.toolbar', 'toggleBgHue', { hue: 'blue' })"
                     value=""
-                    wf-disabled="state.decoration?.blocked('toggleBgHue')"
                   >
                     <div class="flex items-center gap-3">
                       <div class="w-3 h-3 rounded bg-blue-500 min-h-0"></div>
@@ -2620,7 +2470,6 @@
                     class="w-full text-left px-3 py-2 flex justify-between items-center outline-none disabled:opacity-40"
                     wf-onclick="post('designer.toolbar', 'toggleBgHue', { hue: 'indigo' })"
                     value=""
-                    wf-disabled="state.decoration?.blocked('toggleBgHue')"
                   >
                     <div class="flex items-center gap-3">
                       <div class="w-3 h-3 rounded bg-indigo-500 min-h-0"></div>
@@ -2637,7 +2486,6 @@
                     class="w-full text-left px-3 py-2 flex justify-between items-center outline-none disabled:opacity-40"
                     wf-onclick="post('designer.toolbar', 'toggleBgHue', { hue: 'violet' })"
                     value=""
-                    wf-disabled="state.decoration?.blocked('toggleBgHue')"
                   >
                     <div class="flex items-center gap-3">
                       <div class="w-3 h-3 rounded bg-violet-500 min-h-0"></div>
@@ -2654,7 +2502,6 @@
                     class="w-full text-left px-3 py-2 flex justify-between items-center outline-none disabled:opacity-40"
                     wf-onclick="post('designer.toolbar', 'toggleBgHue', { hue: 'purple' })"
                     value=""
-                    wf-disabled="state.decoration?.blocked('toggleBgHue')"
                   >
                     <div class="flex items-center gap-3">
                       <div class="w-3 h-3 rounded bg-purple-500 min-h-0"></div>
@@ -2671,7 +2518,6 @@
                     class="w-full text-left px-3 py-2 flex justify-between items-center outline-none disabled:opacity-40"
                     wf-onclick="post('designer.toolbar', 'toggleBgHue', { hue: 'fuchsia' })"
                     value=""
-                    wf-disabled="state.decoration?.blocked('toggleBgHue')"
                   >
                     <div class="flex items-center gap-3">
                       <div class="w-3 h-3 rounded bg-fuchsia-500 min-h-0"></div>
@@ -2688,7 +2534,6 @@
                     class="w-full text-left px-3 py-2 flex justify-between items-center outline-none disabled:opacity-40"
                     wf-onclick="post('designer.toolbar', 'toggleBgHue', { hue: 'pink' })"
                     value=""
-                    wf-disabled="state.decoration?.blocked('toggleBgHue')"
                   >
                     <div class="flex items-center gap-3">
                       <div class="w-3 h-3 rounded bg-pink-500 min-h-0"></div>
@@ -2705,7 +2550,6 @@
                     class="w-full text-left px-3 py-2 flex justify-between items-center outline-none disabled:opacity-40"
                     wf-onclick="post('designer.toolbar', 'toggleBgHue', { hue: 'rose' })"
                     value=""
-                    wf-disabled="state.decoration?.blocked('toggleBgHue')"
                   >
                     <div class="flex items-center gap-3">
                       <div class="w-3 h-3 rounded bg-rose-500 min-h-0"></div>
@@ -2722,7 +2566,6 @@
                     class="w-full text-left px-3 py-2 flex justify-between items-center outline-none disabled:opacity-40"
                     wf-onclick="post('designer.toolbar', 'toggleBgHue', { hue: 'slate' })"
                     value=""
-                    wf-disabled="state.decoration?.blocked('toggleBgHue')"
                   >
                     <div class="flex items-center gap-3">
                       <div class="w-3 h-3 rounded bg-slate-500 min-h-0"></div>
@@ -2739,7 +2582,6 @@
                     class="w-full text-left px-3 py-2 flex justify-between items-center outline-none disabled:opacity-40"
                     wf-onclick="post('designer.toolbar', 'toggleBgHue', { hue: 'gray' })"
                     value=""
-                    wf-disabled="state.decoration?.blocked('toggleBgHue')"
                   >
                     <div class="flex items-center gap-3">
                       <div class="w-3 h-3 rounded bg-gray-500 min-h-0"></div>
@@ -2756,7 +2598,6 @@
                     class="w-full text-left px-3 py-2 flex justify-between items-center outline-none disabled:opacity-40"
                     wf-onclick="post('designer.toolbar', 'toggleBgHue', { hue: 'zinc' })"
                     value=""
-                    wf-disabled="state.decoration?.blocked('toggleBgHue')"
                   >
                     <div class="flex items-center gap-3">
                       <div class="w-3 h-3 rounded bg-zinc-500 min-h-0"></div>
@@ -2773,7 +2614,6 @@
                     class="w-full text-left px-3 py-2 flex justify-between items-center outline-none disabled:opacity-40"
                     wf-onclick="post('designer.toolbar', 'toggleBgHue', { hue: 'neutral' })"
                     value=""
-                    wf-disabled="state.decoration?.blocked('toggleBgHue')"
                   >
                     <div class="flex items-center gap-3">
                       <div class="w-3 h-3 rounded bg-neutral-500 min-h-0"></div>
@@ -2790,7 +2630,6 @@
                     class="w-full text-left px-3 py-2 flex justify-between items-center outline-none disabled:opacity-40"
                     wf-onclick="post('designer.toolbar', 'toggleBgHue', { hue: 'stone' })"
                     value=""
-                    wf-disabled="state.decoration?.blocked('toggleBgHue')"
                   >
                     <div class="flex items-center gap-3">
                       <div class="w-3 h-3 rounded bg-stone-500 min-h-0"></div>
@@ -2817,7 +2656,6 @@
                   class="w-full text-left px-3 py-2 flex justify-between items-center outline-none disabled:opacity-40"
                   wf-onclick="post('designer.toolbar', 'setBgShade', { shade: 50 })"
                   value=""
-                  wf-disabled="state.decoration?.blocked('setBgShade')"
                 >
                   <div class="flex items-center gap-3">
                     <div
@@ -2837,7 +2675,6 @@
                   class="w-full text-left px-3 py-2 flex justify-between items-center outline-none disabled:opacity-40"
                   wf-onclick="post('designer.toolbar', 'setBgShade', { shade: 100 })"
                   value=""
-                  wf-disabled="state.decoration?.blocked('setBgShade')"
                 >
                   <div class="flex items-center gap-3">
                     <div
@@ -2857,7 +2694,6 @@
                   class="w-full text-left px-3 py-2 flex justify-between items-center outline-none disabled:opacity-40"
                   wf-onclick="post('designer.toolbar', 'setBgShade', { shade: 200 })"
                   value=""
-                  wf-disabled="state.decoration?.blocked('setBgShade')"
                 >
                   <div class="flex items-center gap-3">
                     <div
@@ -2877,7 +2713,6 @@
                   class="w-full text-left px-3 py-2 flex justify-between items-center outline-none disabled:opacity-40"
                   wf-onclick="post('designer.toolbar', 'setBgShade', { shade: 300 })"
                   value=""
-                  wf-disabled="state.decoration?.blocked('setBgShade')"
                 >
                   <div class="flex items-center gap-3">
                     <div
@@ -2897,7 +2732,6 @@
                   class="w-full text-left px-3 py-2 flex justify-between items-center outline-none disabled:opacity-40"
                   wf-onclick="post('designer.toolbar', 'setBgShade', { shade: 400 })"
                   value=""
-                  wf-disabled="state.decoration?.blocked('setBgShade')"
                 >
                   <div class="flex items-center gap-3">
                     <div
@@ -2917,7 +2751,6 @@
                   class="w-full text-left px-3 py-2 flex justify-between items-center outline-none disabled:opacity-40"
                   wf-onclick="post('designer.toolbar', 'setBgShade', { shade: 500 })"
                   value=""
-                  wf-disabled="state.decoration?.blocked('setBgShade')"
                 >
                   <div class="flex items-center gap-3">
                     <div
@@ -2937,7 +2770,6 @@
                   class="w-full text-left px-3 py-2 flex justify-between items-center outline-none disabled:opacity-40"
                   wf-onclick="post('designer.toolbar', 'setBgShade', { shade: 600 })"
                   value=""
-                  wf-disabled="state.decoration?.blocked('setBgShade')"
                 >
                   <div class="flex items-center gap-3">
                     <div
@@ -2957,7 +2789,6 @@
                   class="w-full text-left px-3 py-2 flex justify-between items-center outline-none disabled:opacity-40"
                   wf-onclick="post('designer.toolbar', 'setBgShade', { shade: 700 })"
                   value=""
-                  wf-disabled="state.decoration?.blocked('setBgShade')"
                 >
                   <div class="flex items-center gap-3">
                     <div
@@ -2977,7 +2808,6 @@
                   class="w-full text-left px-3 py-2 flex justify-between items-center outline-none disabled:opacity-40"
                   wf-onclick="post('designer.toolbar', 'setBgShade', { shade: 800 })"
                   value=""
-                  wf-disabled="state.decoration?.blocked('setBgShade')"
                 >
                   <div class="flex items-center gap-3">
                     <div
@@ -2997,7 +2827,6 @@
                   class="w-full text-left px-3 py-2 flex justify-between items-center outline-none disabled:opacity-40"
                   wf-onclick="post('designer.toolbar', 'setBgShade', { shade: 900 })"
                   value=""
-                  wf-disabled="state.decoration?.blocked('setBgShade')"
                 >
                   <div class="flex items-center gap-3">
                     <div
@@ -3017,7 +2846,6 @@
                   class="w-full text-left px-3 py-2 flex justify-between items-center outline-none disabled:opacity-40"
                   wf-onclick="post('designer.toolbar', 'setBgShade', { shade: 950 })"
                   value=""
-                  wf-disabled="state.decoration?.blocked('setBgShade')"
                 >
                   <div class="flex items-center gap-3">
                     <div
@@ -3193,7 +3021,7 @@
             >
               <div
                 class="italic mb-1"
-                wf-if="!state.designer.current.cursors.master?.length &amp;&amp; !state.decoration?.frame"
+                wf-if="!state.designer.current.cursors.master?.length"
               >
                 There are currently no selected elements. Select some to see and
                 edit their styles here.
@@ -3201,7 +3029,7 @@
 
               <div
                 class="italic mb-1"
-                wf-if="state.designer.current.cursors.master?.length &amp;&amp; !state.styles.list.length &amp;&amp; !state.decoration?.frame"
+                wf-if="state.designer.current.cursors.master?.length &amp;&amp; !state.styles.list.length"
               >
                 The currently selected elements have no styles. Add some here or
                 through the
@@ -3211,7 +3039,7 @@
               <div
                 class="StylesPanel-style flex items-center gap-3 rounded outline-none py-1 justify-between px-2"
                 wf-map="x of state.styles.list"
-                wf-class="{{state.styles.readOnly(x) &amp;&amp; 'text-neutral-500'}}"
+                wf-class=""
               >
                 <div class="flex items-center gap-3">
                   <div class="nf p-2 nf-fa-paint_brush"></div>
@@ -3232,7 +3060,7 @@
                     value=""
                   />
                 </div>
-                <div class="flex" wf-if="!state.styles.readOnly(x)">
+                <div class="flex">
                   <button
                     class="StylesPanel-editBtn outline-none nf p-2 nf-fa-pencil"
                     wf-onclick="event.preventDefault(), event.stopPropagation(), post('styles.edit', x)"
@@ -3247,7 +3075,7 @@
               </div>
               <div
                 class="StylesPanel-addStyle flex items-center gap-3 rounded outline-none py-1 px-2"
-                wf-if="state.designer.current.cursors.master?.length &amp;&amp; state.styles.canAdd"
+                wf-if="state.designer.current.cursors.master?.length"
               >
                 <div class="nf p-2 nf-fa-plus"></div>
                 <input
@@ -3409,47 +3237,6 @@
                 ></label>
                 <label
                   class="w-full text-left px-3 py-2 flex justify-between items-center rounded hover:bg-black/50 outline-none cursor-pointer"
-                  wf-if="state.settings.opt.su &amp;&amp; !state.collab.rtc"
-                >
-                  <div class="shrink-0">Cross-origin isolation</div>
-                  <div class="relative inline-flex items-center cursor-pointer">
-                    <input
-                      type="checkbox"
-                      class="peer hidden"
-                      wf-disabled="loadman.busy()"
-                      wf-checked="state.settings.opt.isolate"
-                      wf-onclick="event.preventDefault(), post('settings.option', 'isolate')"
-                      value="on"
-                    />
-                    <div
-                      class="w-11 h-6 rounded-full peer-checked:bg-green-500 bg-black/50"
-                    ></div>
-                    <div
-                      class="absolute left-1 top-1 bg-white w-4 h-4 rounded-full transition-transform peer-checked:translate-x-5"
-                    ></div>
-                  </div> </label
-                ><label
-                  class="w-full text-left px-3 py-2 flex justify-between items-center rounded hover:bg-black/50 outline-none cursor-pointer"
-                  title="COOP/COEP on every page: enables SharedArrayBuffer and Atomics.wait, isolates the editor process. Reloads Webfoundry."
-                  wf-if="!state.collab.rtc"
-                  ><div class="shrink-0">Hardened isolation</div>
-                  <div class="relative inline-flex items-center cursor-pointer">
-                    <input
-                      type="checkbox"
-                      class="peer hidden"
-                      wf-disabled="loadman.busy()"
-                      wf-checked="state.settings.opt.coi"
-                      wf-onclick="event.preventDefault(), post('settings.toggleCoi')"
-                      value="on"
-                    />
-                    <div
-                      class="w-11 h-6 rounded-full peer-checked:bg-green-500 bg-black/50"
-                    ></div>
-                    <div
-                      class="absolute left-1 top-1 bg-white w-4 h-4 rounded-full transition-transform peer-checked:translate-x-5"
-                    ></div></div></label
-                ><label
-                  class="w-full text-left px-3 py-2 flex justify-between items-center rounded hover:bg-black/50 outline-none cursor-pointer"
                 >
                   <div class="shrink-0">Hide brand</div>
                   <div class="relative inline-flex items-center cursor-pointer">
@@ -3579,27 +3366,6 @@
                 </label>
 
                 <label
-                  class="w-full text-left px-3 py-2 flex justify-between items-center rounded hover:bg-black/50 outline-none cursor-pointer"
-                  wf-if="state.projects.current"
-                >
-                  <div class="shrink-0">Enable Peacock</div>
-                  <div class="relative inline-flex items-center cursor-pointer">
-                    <input
-                      type="checkbox"
-                      class="peer hidden"
-                      wf-disabled="loadman.busy()"
-                      wf-checked="state.settings.popt.peacock"
-                      wf-onclick="event.preventDefault(), post('settings.projectOption', 'peacock')"
-                      value="on"
-                    />
-                    <div
-                      class="w-11 h-6 rounded-full peer-checked:bg-green-500 bg-black/50"
-                    ></div>
-                    <div
-                      class="absolute left-1 top-1 bg-white w-4 h-4 rounded-full transition-transform peer-checked:translate-x-5"
-                    ></div>
-                  </div> </label
-                ><label
                   class="w-full text-left px-3 py-2 flex justify-between items-center rounded hover:bg-black/50 outline-none cursor-pointer SettingsPanel-companionBtn"
                 >
                   <div class="shrink-0">Enable Companion</div>
@@ -3688,6 +3454,7 @@
                   <div
                     class="text-sm text-amber-400"
                     wf-if="!state.settings.hasOpenAIKey"
+                    hidden=""
                   >
                     Needs OpenAI key
                   </div>
@@ -3775,31 +3542,7 @@
                   wf-if="state.projects.current"
                   value=""
                 >
-                  <div>Export native app</div></button
-                ><button
-                  class="w-full text-left px-3 py-2 flex justify-between items-center rounded hover:bg-black/50 outline-none"
-                  wf-disabled="loadman.busy()"
-                  wf-onclick="event.preventDefault(), post('settings.exportApkKey')"
-                  wf-if="state.projects.current &amp;&amp; state.collab.uid === 'master'"
-                  value=""
-                >
-                  <div>Export APK Key</div></button
-                ><button
-                  class="w-full text-left px-3 py-2 flex justify-between items-center rounded hover:bg-black/50 outline-none"
-                  wf-disabled="loadman.busy()"
-                  wf-onclick="event.preventDefault(), post('settings.importApkKey')"
-                  wf-if="state.projects.current &amp;&amp; state.collab.uid === 'master'"
-                  value=""
-                >
-                  <div>Import APK Key</div></button
-                ><button
-                  class="w-full text-left px-3 py-2 flex justify-between items-center rounded hover:bg-black/50 outline-none"
-                  wf-disabled="loadman.busy()"
-                  wf-onclick="event.preventDefault(), post('settings.regenerateApkKey')"
-                  wf-if="state.projects.current &amp;&amp; state.collab.uid === 'master'"
-                  value=""
-                >
-                  <div>Regenerate APK Key</div>
+                  <div>Export native app</div>
                 </button>
 
                 <button
@@ -3811,6 +3554,121 @@
                 >
                   <div>Deploy to Netlify</div>
                 </button>
+                <label
+                  class="w-full text-left px-3 py-2 flex justify-between items-center rounded hover:bg-black/50 outline-none cursor-pointer"
+                  ><div class="shrink-0">Advanced Settings</div>
+                  <div class="relative inline-flex items-center cursor-pointer">
+                    <input
+                      type="checkbox"
+                      class="peer hidden"
+                      wf-disabled="loadman.busy()"
+                      wf-checked="state.settings.opt.advanced"
+                      wf-onclick="event.preventDefault(), post('settings.option', 'advanced')"
+                      value="on"
+                    />
+                    <div
+                      class="w-11 h-6 rounded-full peer-checked:bg-green-500 bg-black/50"
+                    ></div>
+                    <div
+                      class="absolute left-1 top-1 bg-white w-4 h-4 rounded-full transition-transform peer-checked:translate-x-5"
+                    ></div></div
+                ></label>
+                <div
+                  class="SettingsPanel-advanced space-y-2"
+                  wf-if="state.settings.opt.advanced"
+                >
+                  <label
+                    class="w-full text-left px-3 py-2 flex justify-between items-center rounded hover:bg-black/50 outline-none cursor-pointer"
+                    title="COOP/COEP on every page: enables SharedArrayBuffer and Atomics.wait, isolates the editor process. Reloads Webfoundry."
+                    wf-if="!state.collab.rtc"
+                    ><div class="shrink-0">Hardened isolation</div>
+                    <div
+                      class="relative inline-flex items-center cursor-pointer"
+                    >
+                      <input
+                        type="checkbox"
+                        class="peer hidden"
+                        wf-disabled="loadman.busy()"
+                        wf-checked="state.settings.opt.coi"
+                        wf-onclick="event.preventDefault(), post('settings.toggleCoi')"
+                        value="on"
+                      />
+                      <div
+                        class="w-11 h-6 rounded-full peer-checked:bg-green-500 bg-black/50"
+                      ></div>
+                      <div
+                        class="absolute left-1 top-1 bg-white w-4 h-4 rounded-full transition-transform peer-checked:translate-x-5"
+                      ></div></div></label
+                  ><label
+                    class="w-full text-left px-3 py-2 flex justify-between items-center rounded hover:bg-black/50 outline-none cursor-pointer"
+                    title="Keeps projects on their own origins, away from your API keys and other projects."
+                    wf-if="state.settings.opt.su &amp;&amp; !state.collab.rtc"
+                    ><div class="shrink-0">Cross-origin isolation</div>
+                    <div
+                      class="relative inline-flex items-center cursor-pointer"
+                    >
+                      <input
+                        type="checkbox"
+                        class="peer hidden"
+                        wf-disabled="loadman.busy()"
+                        wf-checked="state.settings.opt.isolate"
+                        wf-onclick="event.preventDefault(), post('settings.toggleIsolate')"
+                        value="on"
+                      />
+                      <div
+                        class="w-11 h-6 rounded-full peer-checked:bg-green-500 bg-black/50"
+                      ></div>
+                      <div
+                        class="absolute left-1 top-1 bg-white w-4 h-4 rounded-full transition-transform peer-checked:translate-x-5"
+                      ></div></div></label
+                  ><button
+                    class="w-full text-left px-3 py-2 flex justify-between items-center rounded hover:bg-black/50 outline-none"
+                    wf-disabled="loadman.busy()"
+                    wf-onclick="event.preventDefault(), post('settings.exportApkKey')"
+                    wf-if="state.projects.current &amp;&amp; state.collab.uid === 'master'"
+                    value=""
+                  >
+                    <div>Export APK Key</div></button
+                  ><button
+                    class="w-full text-left px-3 py-2 flex justify-between items-center rounded hover:bg-black/50 outline-none"
+                    wf-disabled="loadman.busy()"
+                    wf-onclick="event.preventDefault(), post('settings.importApkKey')"
+                    wf-if="state.projects.current &amp;&amp; state.collab.uid === 'master'"
+                    value=""
+                  >
+                    <div>Import APK Key</div></button
+                  ><button
+                    class="w-full text-left px-3 py-2 flex justify-between items-center rounded hover:bg-black/50 outline-none"
+                    wf-disabled="loadman.busy()"
+                    wf-onclick="event.preventDefault(), post('settings.regenerateApkKey')"
+                    wf-if="state.projects.current &amp;&amp; state.collab.uid === 'master'"
+                    value=""
+                  >
+                    <div>Regenerate APK Key</div></button
+                  ><label
+                    class="w-full text-left px-3 py-2 flex justify-between items-center rounded hover:bg-black/50 outline-none cursor-pointer"
+                    title="Lets this project run Webfoundry inside Webfoundry, at any depth."
+                    wf-if="state.settings.opt.su &amp;&amp; state.projects.current &amp;&amp; state.collab.uid === 'master'"
+                    ><div class="shrink-0">Allow nested Webfoundry</div>
+                    <div
+                      class="relative inline-flex items-center cursor-pointer"
+                    >
+                      <input
+                        type="checkbox"
+                        class="peer hidden"
+                        wf-disabled="loadman.busy()"
+                        wf-checked="state.settings.popt.browserOnly?.nesting"
+                        wf-onclick="event.preventDefault(), post('settings.toggleNesting')"
+                        value="on"
+                      />
+                      <div
+                        class="w-11 h-6 rounded-full peer-checked:bg-green-500 bg-black/50"
+                      ></div>
+                      <div
+                        class="absolute left-1 top-1 bg-white w-4 h-4 rounded-full transition-transform peer-checked:translate-x-5"
+                      ></div></div
+                  ></label>
+                </div>
               </div>
             </div>
           </div>

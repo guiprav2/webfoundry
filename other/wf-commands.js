@@ -350,7 +350,7 @@ let subcommands = {
     description: 'Set a wf-disabled expression.',
     build: ({ flags, positionals }) => {
       let expr = flags.expr ?? positionals.join(' ');
-      if (!expr) throw new Error('Provide expression via --expr or positional argument.');
+      if (!expr && flags.expr == null) throw new Error('Provide expression via --expr or positional argument.');
       return { name: 'setDisabledExpression', params: { expr, cur: flags.cur || 'master' } };
     },
     format: makeExprFormatter('wf-disabled'),

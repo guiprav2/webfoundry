@@ -23,12 +23,40 @@
         if (rootPrefix === '/' || rootPrefix === '/collab.html') rootPrefix = '';
         let isolate = new URL(location.href).searchParams.get('isolate');
         let wforigin = isolate || location.origin;
-        // ?isolate= names the editor whose messages supply this page's contents, so only these may be
-        // named (keep in sync with ifdesigner.js): the host this one is a subdomain of (also covers
-        // Webfoundry inside Webfoundry), or on webfoundry.app, its editors. Never other projects' hosts.
-        let trustedEditor = wforigin === `${location.protocol}//${location.host.split('.').slice(1).join('.')}` ||
-          (location.hostname.endsWith('.webfoundry.app') && /^https:\/\/(www|([a-z0-9]+--)?webfoundry\d+)\.webfoundry\.app$/.test(wforigin));
-        if (isolate != null && (!trustedEditor || parent === window)) throw new Error(`Bad isolation origin`);
+        // ?isolate= names the editor whose messages supply this page's contents, which gives it this whole
+        // origin. Only project hosts (their first label ends in a UUID) accept it, and only naming:
+        // - the host this one is a subdomain of, or on webfoundry.app, www;
+        // - another project's host beside this one (Webfoundry inside Webfoundry), if a real editor above
+        //   us has "Allow nested Webfoundry" on for the project we're inside of.
+        let projectHost = x => /[0-9a-f]{8}(-[0-9a-f]{4}){3}-[0-9a-f]{12}$/i.test(x.split('.')[0]);
+        let parentHost = x => x.split('.').slice(1).join('.');
+        let main = location.hostname.endsWith('.webfoundry.app') && 'https://www.webfoundry.app';
+        let nestingAllowed = () => new Promise(resolve => {
+          let above = [];
+          for (let w = parent; w !== w.parent; ) above.push(w = w.parent);
+          let realEditor = origin => {
+            if (origin === main) return true;
+            let url = new URL(origin);
+            return url.protocol === location.protocol && !projectHost(url.hostname) && location.host.endsWith(`.${url.host}`);
+          };
+          let done = x => { removeEventListener('message', handler); resolve(x) };
+          let handler = ev => ev.data?.type === 'nesting:allowed' && above.includes(ev.source) && ev.origin !== 'null' && realEditor(ev.origin) && done(true);
+          addEventListener('message', handler);
+          for (let w of above) w.postMessage({ type: 'nesting' }, '*');
+          setTimeout(() => done(false), 3000);
+        });
+        let trustedEditor = async () => {
+          if (parent === window || !projectHost(location.hostname)) return false;
+          if (wforigin === `${location.protocol}//${parentHost(location.host)}` || wforigin === main) return true;
+          let url;
+          try { url = new URL(wforigin) } catch { return false }
+          return url.origin === wforigin && wforigin !== location.origin && url.protocol === location.protocol &&
+            projectHost(url.hostname) && parentHost(url.host) === parentHost(location.host) && await nestingAllowed();
+        };
+        if (isolate != null) {
+          if (!await trustedEditor()) throw new Error(`Bad isolation origin`);
+          window.wfEditorOrigin = wforigin; // For ifdesigner.js, which runs in this same window.
+        }
         // Any window can post to this one: the editor is the one framing it.
         let fromEditor = ev => ev.source === parent && ev.origin === wforigin;
         if (isolate != null) {

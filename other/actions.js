@@ -893,7 +893,7 @@ let actions = window.actions = {
       // Following agents: an agent selecting in another page (--page) brings that page up,
       // unless the user has a selection of their own. Not awaited, so the agent isn't held up.
       let current = state.designer.current;
-      if (resolved.length && /(^|\/)agent:/.test(cur) && state.designer.followAgents && frame !== current && !frame.decoration
+      if (resolved.length && /(^|\/)agent:/.test(cur) && state.designer.followAgents && frame !== current
           && !current?.cursors?.[state.collab.uid]?.length) {
         post('designer.followAgentTo', frame.path, cur).catch(err => console.error(err));
       }
@@ -2538,7 +2538,6 @@ let actions = window.actions = {
     description: `Sets the open page's title. Blank makes the page use the project title`,
     disabled: () => [
       !state.designer.targetOpen && `Designer closed.`,
-      state.designer.target?.decoration && `Decoration pages have no title.`,
       state.designer.target?.preview && `Can't edit in preview mode.`,
       state.collab.uid !== 'master' && `Peers can't change page titles.`,
     ],
@@ -3584,72 +3583,6 @@ function patchWfClass(el, { add = [], remove = [], replace = null }) {
     newPieces.push(expr);
   }
   el.setAttribute('wf-class', newPieces.join(' '));
-}
-
-// Decoration projects: the page belongs to another site. A selected element can only be
-// changed if a hook covers it (extra classes only) or Webfoundry owns it (everything,
-// except operations that would reach outside an owned root into the site's DOM).
-let DECORATION_CLASS_ACTIONS = { addCssClasses: 'addClasses', removeCssClasses: 'removeClasses', replaceCssClasses: 'replaceClasses' };
-let DECORATION_HOOKED_OK = new Set(['toggleCssClass', 'toggleHue', 'setShade', 'toggleBgHue', 'setBgShade']);
-let DECORATION_INSERTS = { createNextSibling: 'after', createPrevSibling: 'before', createLastChild: 'lastChild', createFirstChild: 'firstChild', pasteNextSibling: 'after', pastePrevSibling: 'before', pasteLastChild: 'lastChild', pasteFirstChild: 'firstChild' };
-let DECORATION_OWNED_ROOT_BLOCKED = new Set(['createNextSibling', 'createPrevSibling', 'pasteNextSibling', 'pastePrevSibling', 'wrap', 'unwrap', 'changeHtml', 'changeElementTag']);
-let DECORATION_GATED = [
-  ...Object.keys(DECORATION_CLASS_ACTIONS), ...DECORATION_HOOKED_OK, ...DECORATION_OWNED_ROOT_BLOCKED,
-  'createFirstChild', 'createLastChild', 'changeElementId', 'deleteSelected', 'pasteFirstChild', 'pasteLastChild', 'changeInnerHtml',
-  'changeInputPlaceholder', 'changeFormMethod', 'toggleHidden', 'replaceTextContent', 'replaceMultilineTextContent', 'setInputValue',
-  'changeLinkUrl', 'changeMediaSrc', 'setMediaSrcFromGallery', 'changeMediaFromPexels', 'changeBackgroundUrl', 'changeBackgroundFromGallery',
-  'changeBackgroundFromPexels', 'setIfExpression', 'setMapExpression', 'setEventHandlers', 'addEventHandlers', 'removeEventHandlers',
-  'setComponent', 'setDisabledExpression', 'normalizeStylesUnion', 'normalizeStylesIntersect',
-];
-
-let decorationKinds = cur => {
-  let frame = state.designer.target;
-  if (!frame?.decoration) return null;
-  return (frame.cursors[cur] || []).map(id => {
-    let el = frame.map.get(id);
-    let owned = el?.closest('[data-wf-owned]');
-    if (owned) return owned === el ? 'ownedRoot' : 'owned';
-    return el?.hasAttribute('data-wfd-hook') ? 'hooked' : 'site';
-  });
-};
-
-function decorationBlock(key, kinds) {
-  if (kinds.includes('site')) return `Create a hook for this element first.`;
-  if (kinds.includes('hooked') && !DECORATION_CLASS_ACTIONS[key] && !DECORATION_HOOKED_OK.has(key) && !DECORATION_INSERTS[key]) return `Hooked elements only accept added classes and inserted elements.`;
-  if (kinds.includes('ownedRoot') && DECORATION_OWNED_ROOT_BLOCKED.has(key)) return `This would change the site's DOM around an inserted element.`;
-  return null;
-}
-
-for (let key of DECORATION_GATED) {
-  let action = actions[key];
-  let { handler, disabled } = action;
-  let curOf = args => args?.cur ?? state.collab.uid;
-  action.disabled = args => {
-    let kinds = decorationKinds(curOf(args));
-    return [...(disabled?.(args) || []), kinds && decorationBlock(key, kinds)];
-  };
-  action.handler = async (args = {}) => {
-    let cur = curOf(args);
-    let kinds = decorationKinds(cur);
-    if (!kinds?.length) return await handler(args);
-    let why = decorationBlock(key, kinds);
-    if (why) return { success: false, error: why };
-    if (DECORATION_CLASS_ACTIONS[key] && kinds.includes('hooked')) {
-      if (kinds.some(x => x !== 'hooked')) return { success: false, error: `Select only hooked elements, or only inserted ones.` };
-      let cls = key === 'replaceCssClasses' ? [args.old, args.cls] : [args.cls];
-      return await post(`decoration.${DECORATION_CLASS_ACTIONS[key]}`, cur, ...cls);
-    }
-    if (DECORATION_INSERTS[key] && kinds.includes('hooked')) {
-      if (kinds.length !== 1) return { success: false, error: `Select a single hooked element.` };
-      let html = args.html;
-      if (key.startsWith('paste')) html = state.designer.clipboards[cur] || localStorage.getItem('webfoundry:clipboard');
-      if (key.startsWith('paste') && !html) return;
-      return await post('decoration.insert', DECORATION_INSERTS[key], { cur, tag: args.tag, html, i: args.i });
-    }
-    if (key === 'deleteSelected' && kinds.every(x => x === 'ownedRoot')) return await post('decoration.deleteSelectedInserts', cur);
-    if (key === 'deleteSelected' && kinds.includes('ownedRoot')) return { success: false, error: `Select only inserted roots, or only their contents.` };
-    return await handler(args);
-  };
 }
 
 export default actions;

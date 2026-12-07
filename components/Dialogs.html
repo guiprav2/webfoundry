@@ -224,27 +224,7 @@
               <div class="text-xs text-amber-400" wf-if="this.taken">
                 Already exists
               </div>
-              <details class="CreateProjectDialog-advanced hidden">
-                <summary
-                  class="cursor-pointer select-none outline-none text-neutral-400"
-                >
-                  Advanced
-                </summary>
-                <label class="flex flex-col gap-1 mt-2"
-                  ><span class="flex items-center gap-2"
-                    >Decorate Origin<span
-                      class="CreateProjectDialog-beta rounded px-1.5 text-xs font-semibold bg-amber-500 text-black"
-                      >BETA</span
-                    ></span
-                  ><input
-                    class="CreateProjectDialog-origin w-full font-mono outline-none rounded px-2 py-1 bg-[#2b2d3130] focus:bg-[#2b2d3150]"
-                    wf-class="{{!this.originValid &amp;&amp; 'text-amber-400'}}"
-                    placeholder="https://example.com"
-                    autocapitalize="off"
-                    wf-value="this.origin"
-                    value=""
-                /></label>
-              </details>
+
               <div class="flex gap-1.5">
                 <button
                   value="cancel"
@@ -329,7 +309,7 @@
                 <select
                   class="outline-none bg-transparent"
                   wf-onchange="this.onChangeType(event)"
-                  value=""
+                  value="file"
                 >
                   <option value="file" selected="">File</option>
                   <option value="folder">Folder</option>
@@ -865,7 +845,7 @@
                 <select
                   class="w-full rounded px-3 py-2 bg-[#2b2d3130] focus:bg-[#2b2d3150] outline-none"
                   wf-value="this.selected"
-                  value=""
+                  value="new"
                 >
                   <option
                     value=""
@@ -1074,7 +1054,7 @@
                   <select
                     class="outline-none w-full rounded px-2 py-1.5 bg-[#2b2d3130] focus:bg-[#2b2d3150] text-sm text-neutral-100"
                     wf-value="this.resizable"
-                    value=""
+                    value="both"
                   >
                     <option value="both" selected="">Both</option>
                     <option value="horizontal">Horizontal</option>
@@ -1091,7 +1071,7 @@
                   <select
                     class="outline-none w-full rounded px-2 py-1.5 bg-[#2b2d3130] focus:bg-[#2b2d3150] text-sm text-neutral-100"
                     wf-value="this.orientation"
-                    value=""
+                    value="auto"
                   >
                     <option value="auto" selected="">Auto</option>
                     <option value="portrait">Portrait</option>
@@ -1365,7 +1345,7 @@
                 <div>Media Gallery:</div>
                 <select
                   class="outline-none bg-transparent *:bg-[#121212] *:text-neutral-100"
-                  value=""
+                  value="{{x}}"
                 >
                   <option
                     wf-map="x of this.folders"
@@ -1516,7 +1496,7 @@
                     class="mt-1 rounded px-2 py-2 bg-[#2b2d3130] outline-none"
                     wf-value="this.orientation"
                     wf-onchange="this.onOrientationChange(event)"
-                    value=""
+                    value="landscape"
                   >
                     <option value="landscape" selected="">Landscape</option>
                     <option value="portrait">Portrait</option>

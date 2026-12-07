@@ -5,7 +5,7 @@ import htmlsnap from 'https://cdn.jsdelivr.net/npm/@camilaprav/htmlsnap@0.0.16/+
 import morphdom from 'https://cdn.jsdelivr.net/npm/morphdom@2.7.8/+esm';
 import prettier from '../other/prettier.js';
 import rfiles from '../repos/rfiles.js';
-import { arrayify, debounce, framePost, ifeval, isDecorationPath, isProjectFrame, isolationLabel } from '../other/util.js';
+import { arrayify, debounce, framePost, ifeval, insideProjectFrame, isProjectFrame, isolationLabel } from '../other/util.js';
 import { defaultHead } from '../other/templates.js';
 import { userAction } from '../other/shadowEditors.js';
 
@@ -102,8 +102,6 @@ export default class Designer {
 
     src(path) {
       let frame = this.list.find(x => x.path === path);
-      // about:blank until frameAttach has sandboxed the iframe, so the site never loads unsandboxed.
-      if (frame.decoration) return frame.attached ? frame.decoration.url : 'about:blank';
       let [name, uuid] = state.projects.current.split(':');
       if (frame.preview) path = path.slice('pages/'.length);
       let fullpath = `/${frame.preview ? 'preview' : 'files'}/${sessionStorage.webfoundryTabId}/${name}:${uuid}/${path}`;
@@ -116,7 +114,6 @@ export default class Designer {
       let root;
       if (/^localhost(:\d+)?$/.test(host)) root = host;
       else if (/\.webfoundry\d*\.netlify\.app$/i.test(host)) root = parts.slice(1).join('.');
-      else if (/^([a-z0-9]+--)?webfoundry\d+\.webfoundry\.app$/i.test(host)) root = parts.slice(-2).join('.');
       else if (/\.webfoundry\.app$/i.test(host)) root = parts.slice(-2).join('.');
       else root = parts.slice(-2).join('.');
       if (location.port) root += `:${location.port}`;
@@ -247,15 +244,20 @@ export default class Designer {
       });
       bus.on('files:reflect:ready', async ({ project, templates }) => {
         if (state.projects.current !== project) return;
-        for (let x of this.state.list) if (!x.decoration) framePost(x, { type: 'templates', templates });
+        for (let x of this.state.list) framePost(x, { type: 'templates', templates });
       });
       addEventListener('message', async ev => {
+        // A frame somewhere inside a project's asks whether that project may run Webfoundry (see the root index.html).
+        if (ev.data?.type === 'nesting') {
+          if (state.settings.popt?.browserOnly?.nesting && insideProjectFrame(ev.source)) ev.source.postMessage({ type: 'nesting:allowed' }, ev.origin);
+          return;
+        }
         if (location.origin !== ev.origin && !isProjectFrame(ev)) return;
         await post('designer.frameMessage', ev.data);
       });
       addEventListener(state.app.mobile ? 'input' : 'keydown', async ev => await post('designer.keydown', ev), true);
       // Catch up on a file selected before our files:select:ready listener existed.
-      if (state.files.current?.endsWith?.('.html') || isDecorationPath(state.files.current)) post('designer.select', state.files.current);
+      if (state.files.current?.endsWith?.('.html')) post('designer.select', state.files.current);
     },
 
     frameMessage: async data => {
@@ -265,13 +267,12 @@ export default class Designer {
       switch (data.type) {
         case 'ready':
           if (data.status !== 200) return frame.reject(data.error);
-          // A decoration frame opens on its first snapshot: listeners expect a mirror to exist.
-          if (frame.decoration) await post('decoration.frameReady', frame);
-          else { frame.ready = true; frame.resolve() }
+          frame.ready = true;
+          frame.resolve();
           await post('designer.applyPlatformPreview', frame);
           await post('designer.sync', frame);
           if (state.collab.uid !== 'master') await post('collab.peerFrameReady', frame);
-          if (!frame.decoration) await post('files.reflect'); // For templates.
+          await post('files.reflect'); // For templates.
           break;
         case 'htmlsnap': {
           frame.snap = data.snap;
@@ -282,12 +283,9 @@ export default class Designer {
             frame.newPage = false;
           } else {
             morphdom(frame.doc.head, doc.head, morphKeys(frame.doc.head, doc.head));
-            // A decorated site's body can have any number of root elements.
-            if (frame.decoration) morphdom(frame.doc.body, doc.body, morphKeys(frame.doc.body, doc.body));
-            else morphdom(frame.doc.body.firstElementChild, doc.body.firstElementChild, morphKeys(frame.doc.body.firstElementChild, doc.body.firstElementChild));
+            morphdom(frame.doc.body.firstElementChild, doc.body.firstElementChild, morphKeys(frame.doc.body.firstElementChild, doc.body.firstElementChild));
           }
           htmlsnap(frame.doc.documentElement, { idtrack: true, map: frame.map });
-          if (frame.decoration && !frame.ready) { frame.ready = true; frame.resolve() }
           state.collab.uid === 'master' && await post('designer.save', frame);
           await post('designer.applyPlatformPreview', frame);
           await post('designer.sync', frame);
@@ -309,30 +307,24 @@ export default class Designer {
     select: async (path, { shadow = false } = {}) => {
       let existing = this.state.list.find(x => x.path === path);
       if (existing && !shadow) existing.shadow = false; // The user opened it.
-      if (existing || !(path?.endsWith?.('.html') || isDecorationPath(path))) return;
+      if (existing || !path?.endsWith?.('.html')) return;
       if (!shadow) state.app.docs = false;
       d.update();
       let { bus } = state.event;
       let project = state.projects.current;
-      let decoration = null;
-      if (isDecorationPath(path)) {
-        decoration = await post('decoration.open');
-        if (!decoration) return bus.emit('designer:select:error', { project, path, err: new Error('Decoration extension unavailable') });
-      }
       // The landing demo opens pages running, so visitors don't land on raw {{...}} templates.
       // Preview renders from webfoundry/templates.json, which a brand-new project doesn't have yet.
-      let preview = !!state.app.demo && !shadow && !decoration;
+      let preview = !!state.app.demo && !shadow;
       if (preview) await post('files.reflect');
       if (this.state.list.find(x => x.path === path)) return; // Opened meanwhile.
       let p = Promise.withResolvers();
       this.state.list.push({
         path,
-        decoration,
         shadow,
         get html() { return this.doc?.documentElement },
         get head() { return this.doc?.head },
         get body() { return this.doc?.body },
-        get root() { return this.decoration ? this.body : this.body?.firstElementChild },
+        get root() { return this.body?.firstElementChild },
         preview,
         mutobs: null,
         snap: null,
@@ -370,19 +362,12 @@ export default class Designer {
       let frame = this.state.list.find(x => x.path === path);
       if (!frame) throw new Error(`Designer frame not found: ${path}`);
       frame.el = el;
-      if (frame.decoration) {
-        // Without allow-top-navigation, a site's framebuster can't navigate the editor away.
-        el.setAttribute('sandbox', 'allow-scripts allow-same-origin allow-forms allow-modals allow-popups allow-popups-to-escape-sandbox allow-downloads allow-pointer-lock allow-presentation');
-        frame.attached = true;
-        d.update();
-      }
     },
 
     frameLoaded: async (path, err) => {
       let frame = this.state.list.find(x => x.path === path);
       if (!frame) throw new Error(`Designer frame not found: ${path}`);
       if (!frame.el) return; // ???
-      if (frame.decoration && !frame.attached) return;
       let { bus } = state.event;
       if (err) { frame.reject(err); bus.emit('designer:frame:error', { frame, err }); return }
       if (!frame.heightHooked) { d.el(frame.el, { style: { height: () => this.state.frameHeight } }); frame.heightHooked = true }
@@ -558,8 +543,6 @@ export default class Designer {
         frame.history[cur].push(entry);
         ++frame.ihistory[cur];
       };
-      // Decoration hooks are a model rather than page DOM: their ops undo themselves.
-      if (frame.decoration) { await op(true); return push(op) }
       let prev = this.historyLock;
       let release;
       this.historyLock = new Promise(resolve => release = resolve);
@@ -588,7 +571,6 @@ export default class Designer {
     // page starve this one's saves), with a max wait so a page that keeps mutating
     // still gets flushed. Saves are chained per frame so they land in order.
     save: frame => {
-      if (frame.decoration) return; // Hooks persist through the decoration controller.
       clearTimeout(frame.saveDebounce);
       let project = state.projects.current;
       let now = Date.now();
@@ -628,7 +610,6 @@ export default class Designer {
     // Local to whoever presses it, host or peer: preview isn't part of collab sync.
     togglePreview: async () => {
       let frame = this.state.current;
-      if (frame.decoration) return await post('decoration.togglePreview');
       await post('designer.flushSave', frame);
       let p = Promise.withResolvers();
       Object.assign(frame, { ready: false, resolve: p.resolve, reject: p.reject, preview: !frame.preview });
@@ -660,7 +641,6 @@ export default class Designer {
 
     refresh: async () => {
       let frame = this.state.current;
-      if (frame.decoration) return await post('decoration.reload');
       await post('designer.flushSave', frame);
       let p = Promise.withResolvers();
       Object.assign(frame, { ready: false, resolve: p.resolve, reject: p.reject });
@@ -672,7 +652,7 @@ export default class Designer {
     // Isolate (default) is cross-origin — use ifdesigner eval + platformPreview message.
     applyPlatformPreview: (frame = this.state.current) => {
       let win = frame?.el?.contentWindow;
-      if (!win || !frame?.el?.src || frame.decoration) return;
+      if (!win || !frame?.el?.src) return;
       let mode = platformForm();
       let os = platformOs();
       let origin = new URL(frame.el.src).origin;

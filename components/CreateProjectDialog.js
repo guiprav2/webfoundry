@@ -1,19 +1,12 @@
-import { normalizeOrigin } from '../other/util.js';
-
 class CreateProjectDialog {
   name = '';
-  origin = '';
 
   get taken() {
     return state.projects.list.some(x => x.split(':')[0] === this.name.trim());
   }
 
-  get originValid() {
-    return !this.origin.trim() || !!normalizeOrigin(this.origin);
-  }
-
   get valid() {
-    return this.name.trim() && !this.taken && this.originValid;
+    return this.name.trim() && !this.taken;
   }
 
   onKeyDown = ev => {
@@ -25,7 +18,7 @@ class CreateProjectDialog {
   onSubmit = ev => {
     ev.preventDefault();
     let dialog = this.root.parentElement;
-    if (ev.submitter.value === 'ok') dialog.returnDetail = [{ name: this.name.trim(), origin: this.origin.trim() ? normalizeOrigin(this.origin) : null }];
+    if (ev.submitter.value === 'ok') dialog.returnDetail = [{ name: this.name.trim() }];
     dialog.close(ev.submitter.value);
   };
 }

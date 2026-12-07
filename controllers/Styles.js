@@ -18,13 +18,8 @@ export default class Styles {
         let pieces = attr.match(/{{(?:[^{}]|{{[^}]*}})*}}/g) || [];
         wfclasses.push(...pieces);
       }
-      let list = [...(classes || []), ...wfclasses];
-      // Decoration projects: the site's read-only classes come first.
-      return state.decoration?.frame ? [...list.filter(this.readOnly), ...list.filter(x => !this.readOnly(x))] : list;
+      return [...(classes || []), ...wfclasses];
     },
-
-    readOnly: x => !!state.decoration?.readOnlyClass(x),
-    get canAdd() { return state.decoration?.canAddClass ?? true },
   };
 
   actions = {

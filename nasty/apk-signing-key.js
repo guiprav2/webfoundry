@@ -1,7 +1,7 @@
 /**
  * Per-project APK signing keys: an RSA key from WebCrypto plus a self-signed
  * X.509 certificate, as the PEM pair exportAndroidApk's signingKey option takes.
- * Stored in state.settings.popt.secrets.apkKey (see Settings.js and rprojects.secrets).
+ * Stored in state.settings.popt.browserOnly.apkKey (see Settings.js and rprojects.browserOnly).
  */
 
 let loadForge = async () => (await import('https://cdn.jsdelivr.net/npm/node-forge@1.4.0/+esm')).default;

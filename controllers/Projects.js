@@ -1,7 +1,7 @@
 import rfiles from '../repos/rfiles.js';
 import rprojects from '../repos/rprojects.js';
 import { defaultHtml } from '../other/templates.js';
-import { DECORATION_FILE, NASTY_LOCK, esc, stripClarity } from '../other/util.js';
+import { NASTY_LOCK, esc, stripClarity } from '../other/util.js';
 
 // Every unknown path falls back to the app shell, whose router renders the page (see AGENTS.md: Testing a page).
 let PROJECT_REDIRECTS = '/*    /index.html    200\n';
@@ -76,7 +76,6 @@ export default class Projects {
           let [btn, val] = await showModal('CreateProjectDialog');
           if (btn !== 'ok') return bus.emit('projects:create:cancel');
           name = val.name;
-          if (val.origin) opt.decoration = { origin: val.origin };
           break;
         }
       }
@@ -106,17 +105,6 @@ export default class Projects {
         opt.betterscroll ??= true;
         state.projects.list.push(project); // needed by rprojects.config
         if (!(keep && existing.has('wf.uiconfig.json'))) await rprojects.config(project, opt);
-        // Decoration projects have no pages of their own: just the hooks and shared media.
-        if (opt.decoration) {
-          let { origin } = opt.decoration;
-          let model = { version: 1, origin, startPath: '/', hooks: [] };
-          await save(DECORATION_FILE, new Blob([`${JSON.stringify(model, null, 2)}\n`], { type: 'application/json' }));
-          await save('media/.keep', new Blob([''], { type: 'text/plain' }));
-          await save('AGENTS.md', new Blob([await (await fetch('AGENTS.md')).text()], { type: 'text/markdown' }));
-          await save('wf.config.js', new Blob([await (await fetch('webfoundry/wf.config.js')).text()], { type: 'text/javascript' }));
-          bus.emit('projects:create:ready', { project });
-          return project;
-        }
         await Promise.all(['controllers', 'components', 'media', 'pages'].map(async x => await save(`${x}/.keep`, new Blob([''], { type: 'text/plain' }))));
         await Promise.all([
           'AGENTS.md',

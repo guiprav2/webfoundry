@@ -25,22 +25,23 @@ class ProjectsRepository {
   }
 
   // wf.uiconfig.json is a project file, so deploys, git, ZIPs, collab and native exports all carry
-  // it. storage lives in localStorage and secrets in IndexedDB (see secrets below), so neither is
+  // it. storage lives in localStorage and browserOnly in IndexedDB (see browserOnly below), so neither is
   // ever written here, even when the caller passes the whole of state.settings.popt.
   async config(project, opt) {
     if (!opt) {
       let blob = await rfiles.load(project, 'wf.uiconfig.json');
-      let { storage, secrets, ...ret } = blob ? JSON.parse(await blob.text()) : {};
+      let { storage, browserOnly, ...ret } = blob ? JSON.parse(await blob.text()) : {};
       return ret;
     }
-    let { storage, secrets, ...saved } = opt;
+    let { storage, browserOnly, ...saved } = opt;
     await rfiles.save(project, 'wf.uiconfig.json', new Blob([JSON.stringify(saved, null, 2)], { type: 'application/json' }));
   }
 
-  // Per-project values that must never leave this browser (e.g. the APK signing key), as one JSON
-  // object in IndexedDB. Exposed as state.settings.popt.secrets on the host only.
-  async secrets(project, value) {
-    let key = `webfoundry:projects:secrets:${project.split(':')[1]}`;
+  // Per-project values that must never leave this browser (e.g. the APK signing key, or options a
+  // project's own files must not be able to set), as one JSON
+  // object in IndexedDB. Exposed as state.settings.popt.browserOnly on the host only.
+  async browserOnly(project, value) {
+    let key = `webfoundry:projects:browserOnly:${project.split(':')[1]}`;
     if (value === undefined) return JSON.parse((await lf.getItem(key)) || '{}');
     await lf.setItem(key, JSON.stringify(value));
   }
@@ -67,7 +68,7 @@ class ProjectsRepository {
       case 'cfs': await post('companion.rpc', 'files:rm', { path: name }); break;
       default: throw new Error(`Unknown project storage: ${storage}`);
     }
-    if (state.projects.list.filter(x => x.split(':')[1] === uuid).length <= 1) await lf.removeItem(`webfoundry:projects:secrets:${uuid}`);
+    if (state.projects.list.filter(x => x.split(':')[1] === uuid).length <= 1) await lf.removeItem(`webfoundry:projects:browserOnly:${uuid}`);
     localStorage.removeItem(`webfoundry:projects:link:${name}`);
     localStorage.removeItem(`webfoundry:projects:storage:${uuid}`);
   }

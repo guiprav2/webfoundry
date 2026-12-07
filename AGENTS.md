@@ -269,7 +269,7 @@ Webfoundry also ships Windows Fluent 2 (from the Kendo UI Fluent theme) as `win-
 * Settings → **Export native app** builds a native bundle for the open project.
 * New projects start with a `webfoundry/nasty.lock` file, which keeps native export off. Native export is in beta: Nasty covers only part of the web platform, and many browser APIs, CSS features and libraries don't work yet, so the way to find out whether a project runs is to export it and try. Export native app offers to delete the lock after a warning. Don't delete it yourself unless the user asks for native export.
 * Targets: **linux-x64** and **android-arm64** (win-x64 later). Android is always listed; export fails clearly if the runtime APK is missing.
-* Linux: AppImage with project overlay. Android: APK signed with the project's own key, generated in the browser on the first Android export and kept there, never in project files (Settings → **Export APK Key** / **Import APK Key** / **Regenerate APK Key**). Phones only accept an update signed with the same key, so tell the user to keep a backup; Play often wants AAB later.
+* Linux: AppImage with project overlay. Android: APK signed with the project's own key, generated in the browser on the first Android export and kept there, never in project files (Settings → **Advanced Settings** → **Export APK Key** / **Import APK Key** / **Regenerate APK Key**). Phones only accept an update signed with the same key, so tell the user to keep a backup; Play often wants AAB later.
 * New projects start with the stock Webfoundry logo in `icons/icon.png` and `icons/icon-256.png`; replace them for your own branding (Android can also use `icons/android/ic_launcher.png`). Without icons, exports use the stock logo.
 * Android apps get their own identity: the launcher label is the project title (`wf set-project-title`), the package is `app.webfoundry.<project-name>`, and the launcher icon comes from `icons/`.
 * **Theme** pills (one at a time, click again to clear), per target: **Use Adwaita** (`lin:adw-*`), **Use Kendo UI** (`win:win-*`), **Use Beer** (`and:and-*`) force that platform's variant on any build — e.g. Kendo UI on a Linux build; **Use system theme** follows the device OS; none renders like the web preview (`native:` / `desktop:` / `mobile:` only).
@@ -538,23 +538,6 @@ style="border-image-source: url('../media/ui/dialog-frame.png')"
 ```
 
 `run_js` runs in the open page iframe. The visual editor has to be open or it throws, and it times out after 20 seconds. `args` is a map of parameter names to values, and `body` is the function body. `run_js({ args: { x: 1, y: 2 }, body: 'return x + y' })` is `await new AsyncFunction('x', 'y', 'return x + y')(1, 2)`. Return the value you want back. `document` is the page.
-
----
-
-## 🪝 Decoration projects
-
-A Decoration project has no pages. `site.decoration.json` stores the site's origin and its hooks, and selecting that file opens the site in the designer. Creating one is hidden in the UI for now. Requires the Firefox extension in `other/firefox-decorate/`.
-
-* The site's DOM belongs to the site. A selected element can't be changed until a hook targets it, and hooking a parent does not unlock its children.
-* Each hook has an ID and can be scoped inside a parent hook, in which case its target is resolved once per parent match.
-* Repeated elements are detected when the hook is created, so one hook covers every repeat.
-* The hooks form a state object (`state.decoration.data`). A hook with child hooks is an object of its children; any other hook is its element's text (`src` for images, `value` for inputs). A hook matching all its repeats, or sharing its ID with another hook in the same parent, is an array.
-* On a hooked element, only added Tailwind classes are editable (`wf add-css-classes` / `wf remove-css-classes`). Its original classes are read-only, and other edits are refused.
-* Insert elements through a hooked element with the usual `wf create-*` and `wf paste-*` commands. Ghost is in the Create toolbar menu.
-* Inserted elements belong to the project and accept the usual `wf` commands, except ones that would change the site's DOM around the inserted root.
-* Inserted elements are plain HTML: `wf-*` bindings and controllers don't run in them.
-* Ghost hides the hooked element (`visibility: hidden !important`) and anchors the replacement over it. The element's width drives the replacement, and a taller replacement pushes the page down.
-* `wf set-page-preview preview` lets the site respond to clicks, which is how you navigate it; `edit` returns to selecting. Each page load gets new `data-htmlsnap` IDs, so run `wf read-html` again after navigating.
 
 ---
 

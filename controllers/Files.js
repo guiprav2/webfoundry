@@ -8,7 +8,7 @@ import { rebasePageUrls } from '../other/page-move.js';
 import { checkWebfoundryFile } from '../other/page-check.js';
 import rprojects from '../repos/rprojects.js';
 import structuredFiles from '../other/structuredFiles.js';
-import { DECORATION_FILE, NASTY_LOCK, debounce, isDecorationPath, isProjectFrame, joinPath, loadman, stripClarity } from '../other/util.js';
+import { NASTY_LOCK, debounce, isProjectFrame, joinPath, loadman, stripClarity } from '../other/util.js';
 import { defaultCtrl, defaultHtml } from '../other/templates.js';
 import { lookup as mimeLookup } from 'https://cdn.jsdelivr.net/npm/mrmime@2.0.1/+esm';
 import { deriveProjectNameFromUrl, gitCorsProxy } from '../other/gitImport.js';
@@ -114,7 +114,6 @@ export default class Files {
         let target = this.state.autoSelectOnLoad;
         this.state.autoSelectOnLoad = null;
         if (!target || this.state.current) return;
-        if (this.state.list.some(x => joinPath(x[1], x[0]) === DECORATION_FILE)) target = DECORATION_FILE;
         let hasTarget = this.state.list.some(x => joinPath(x[1], x[0]) === target);
         if (!hasTarget) return;
         await post('files.select', target);
@@ -203,7 +202,7 @@ export default class Files {
       }
       d.updateSync();
       bus.emit('files:select:ready', { project, path });
-      if (path?.endsWith?.('.html') || isDecorationPath(path)) await new Promise((pres, prej) => {
+      if (path?.endsWith?.('.html')) await new Promise((pres, prej) => {
         if (state.designer.list.find(x => x.path === path && x.ready)) { return pres() }
         state.event.bus.on('designer:select:ready', () => pres());
         state.event.bus.on('designer:select:error', () => prej());
@@ -637,7 +636,7 @@ export default class Files {
         let blob;
         let filename;
         if (target === 'android-arm64') {
-          if (!state.settings.popt.secrets?.apkKey) onProgress({ phase: 'key' });
+          if (!state.settings.popt.browserOnly?.apkKey) onProgress({ phase: 'key' });
           let signingKey = await post('settings.apkKey');
           blob = await exportAndroidApk(project, {
             name,
